@@ -1,0 +1,50 @@
+name: İlk 11 ve hakem
+
+# Başlamak üzere olan maçların ilk 11'ini ve hakemini alır. Değişiklik yoksa siteye dokunmaz.
+on:
+  schedule:
+    - cron: '*/20 10-21 * * *'   # 13:00 - 00:40 arası 20 dakikada bir (Türkiye; GitHub gecikebilir)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  kadro:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Yayındaki veriyi al
+        run: for f in veri oyuncu karne; do curl -fsS --retry 3 --compressed "https://esadclay01-bit.github.io/bahis-analiz/$f.json?z=$GITHUB_RUN_ID" -o "site/$f.json"; done
+      - id: cek
+        run: node cek.mjs hafif
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+      - if: steps.cek.outputs.yeni == '1'
+        run: node sayfa-yap.mjs
+      - if: steps.cek.outputs.yeni == '1'
+        uses: actions/configure-pages@v5
+      - if: steps.cek.outputs.yeni == '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: yayin
+        if: steps.cek.outputs.yeni == '1'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.yayin.outcome == 'failure'
+        run: sleep 45
+      - if: steps.yayin.outcome == 'failure'
+        uses: actions/deploy-pages@v4

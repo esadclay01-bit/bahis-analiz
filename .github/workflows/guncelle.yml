@@ -1,0 +1,60 @@
+name: Veriyi güncelle ve siteyi yayınla
+
+on:
+  schedule:
+    - cron: '30 3 * * *'   # her gün 06:30 (Türkiye)
+    - cron: '30 9 * * *'   # her gün 12:30 (Türkiye)
+    - cron: '0 14 * * *'   # her gün 17:00 (Türkiye)
+    - cron: '0 17 * * *'   # her gün 20:00 (Türkiye)
+    - cron: '30 22 * * *'  # her gün 01:30 (Türkiye): akşam biten maçların sayıları sabaha kalmasın
+  workflow_dispatch:        # telefondan elle çalıştırmak için
+  push:                     # sayfa ya da kod değişince site yeniden yayınlanır
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Yayındaki veriyi al   # günlük sınır dolarsa site bununla yayınlanır; ilk 11'ler de buradan sürer
+        run: for f in veri oyuncu; do curl -fsS --retry 3 --compressed "https://esadclay01-bit.github.io/bahis-analiz/$f.json?z=$GITHUB_RUN_ID" -o "site/$f.json" || rm -f "site/$f.json"; done
+      - name: Veriyi çek
+        run: node cek.mjs
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+      - name: Çekilen veriyi depoya kaydet
+        run: |
+          git config user.name "bahis-analiz"
+          git config user.email "bahis-analiz@users.noreply.github.com"
+          git add veri
+          git commit -m "Veri güncellendi" || echo "Değişiklik yok"
+          git push
+      - name: Sayfayı hazırla
+        run: node sayfa-yap.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: yayin
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # GitHub bazen az önce yüklenen paketi bulamıyor; bekleyip bir kez daha denenir
+      - if: steps.yayin.outcome == 'failure'
+        run: sleep 45
+      - if: steps.yayin.outcome == 'failure'
+        uses: actions/deploy-pages@v4

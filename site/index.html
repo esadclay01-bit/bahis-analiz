@@ -1,0 +1,1058 @@
+<title>Bahis Analiz</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Düzen: üstte sabit başlık ve sekmeler (telefonda sekmeler altta). Maç sayfası: künye + hakem seçimi, altında beş bölüm.
+   Renk: ev sahibi mavi, deplasman turuncu (her ekranda aynı); yeşil "uyuyor", seçili olan ve sitenin kendi hesabı; hardal İddaa; gri bahis siteleri ve beraberlik. */
+:root{--bg:#eceff1;--panel:#fff;--ink:#121a21;--muted:#5a6772;--line:#d5dce1;--accent:#0b6e5b;--accent-ink:#fff;--soft:#e8edf0;--flag:#8a4a06;--flag-bg:#fbeedd;--good:#157a3c;--bad:#b3261e;--ev:#2a78d6;--dep:#c2571a;--ust:#121a21;--ust-ink:#eef2f5;--ust-muted:#9fb0bd;--idd:#b07a00;--sit:#7b8792;--ber:#74818c;
+--display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1317;--panel:#171e24;--ink:#e7edf1;--muted:#97a5b0;--line:#2a343c;--accent:#4cc3a5;--accent-ink:#06231c;--soft:#202930;--flag:#f0a94b;--flag-bg:#33260f;--good:#5cc98a;--bad:#f08a8a;--ev:#3987e5;--dep:#d1672c;--ust:#0a0e11;--idd:#e0ad33;--sit:#8e9ba6;--ber:#63717c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1317;--panel:#171e24;--ink:#e7edf1;--muted:#97a5b0;--line:#2a343c;--accent:#4cc3a5;--accent-ink:#06231c;--soft:#202930;--flag:#f0a94b;--flag-bg:#33260f;--good:#5cc98a;--bad:#f08a8a;--ev:#3987e5;--dep:#d1672c;--ust:#0a0e11;--idd:#e0ad33;--sit:#8e9ba6;--ber:#63717c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45}
+.ust{background:var(--ust);color:var(--ust-ink);position:sticky;top:0;z-index:5}
+.ust>div{max-width:1120px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap}
+h1{font-family:var(--display);font-size:17px;margin:0}
+#guncel{font:inherit;font-size:12px;color:var(--ust-muted);margin-left:auto;background:none;border:0;border-radius:6px;padding:4px 8px;cursor:pointer;text-align:right} #guncel.eski{background:#b8860b;color:#fff} #guncel.cok{background:#b3261e;color:#fff}
+td.kotu{color:var(--bad);font-weight:600} .kutu.secili{outline:2px solid var(--accent)}
+.uyari{background:#b3261e;color:#fff;border-radius:8px;padding:10px 12px;font-weight:600} .uyari.sari{background:#b8860b}
+#icerik{max-width:1120px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 48px}
+.wrap{display:flex;flex-direction:column;gap:14px}
+h2{font-family:var(--display);font-size:16px;margin:0;text-wrap:balance}
+h3{font-size:12px;color:var(--muted);margin:0;font-weight:600}
+.muted{color:var(--muted)} .num,.kutu b{font-variant-numeric:tabular-nums}
+td:not(:first-child),.mono{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:2px}
+nav button{font:inherit;font-weight:600;background:none;border:0;border-radius:6px;color:var(--ust-muted);padding:7px 11px;cursor:pointer}
+nav button[aria-selected="true"]{color:var(--ust-ink);background:rgba(255,255,255,.13)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.alt{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.alt button{font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:9px 12px;cursor:pointer;white-space:nowrap}
+.alt button[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 8px;max-width:100%}
+input.kisa{width:68px} input.site{width:110px}
+.btn{font:inherit;font-weight:600;background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn.ikincil{background:var(--soft);color:var(--ink)}
+.btn.sil{background:none;color:var(--muted);padding:4px 6px}
+.btn.ad{background:none;color:var(--accent);padding:4px 0;text-align:left;font-family:var(--body)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.gun{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:8px}
+.mac{display:flex;flex-direction:column;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.mac:hover{border-color:var(--accent)}
+.mac .ust2{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.mac .ad{font-weight:600;font-size:15px}
+.mac .beklenen{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--muted)}
+.mac .beklenen b{font-family:var(--mono);color:var(--ink);font-weight:500}
+.cipler{display:flex;flex-wrap:wrap;gap:6px}
+.cip{background:var(--flag-bg);color:var(--flag);border-radius:4px;padding:2px 8px;font-size:12px;font-weight:500}
+.cip.oran{background:var(--soft);color:var(--ink);border:0;font:inherit;font-size:12px;cursor:pointer}
+.kaydir{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+th[data-sira]{cursor:pointer}
+tr.vurgu td{background:var(--soft)}
+.iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.secenek{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.sonuc{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kutu{background:var(--soft);border-radius:6px;padding:8px 10px}
+.kutu b{font-size:18px;font-family:var(--mono);font-weight:600}
+.rozet{border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;background:var(--soft);color:var(--muted)} .rozet.uyar{background:var(--good);color:var(--panel)}
+.arti{color:var(--good)} .eksi{color:var(--bad)}
+.not{font-size:12px;color:var(--muted);max-width:75ch;margin:0}
+.tk::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;background:var(--ev)}
+.tk.d::before{background:var(--dep)}
+.hakemSec{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.hakemSec select{flex:1 1 220px;min-width:0}
+/* Maçın okuması */
+.okuma{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.okuma li{padding:9px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:84px 1fr;gap:10px}
+.okuma li:last-child{border:0;padding-bottom:0}
+.okuma li>span:first-child{font-weight:600;font-size:12px;color:var(--muted);padding-top:1px}
+/* Karşılıklı çubuk: ev sola, deplasman sağa */
+.kars{display:grid;grid-template-columns:44px 1fr 124px 1fr 44px;gap:7px 8px;align-items:center}
+.kars .v{font-family:var(--mono);font-size:13px;text-align:right} .kars .v.d{text-align:left}
+.kars .e{text-align:center;font-size:12px;color:var(--muted);line-height:1.25} .kars .e b{display:block;color:var(--ink);font-size:13px;font-weight:600}
+.cubuk{height:12px;display:flex} .cubuk.s{justify-content:flex-end}
+.cubuk i{display:block;background:var(--ev);border-radius:4px 0 0 4px;min-width:2px} .cubuk:not(.s) i{background:var(--dep);border-radius:0 4px 4px 0}
+/* Senaryo */
+.fark{display:block;font-size:12px} .tek{white-space:nowrap}
+.senaryolar button:last-child{grid-column:1/-1}
+.senaryolar{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
+.senaryolar button{font:inherit;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.senaryolar button b{font-family:var(--mono);font-size:18px;font-weight:600}
+.senaryolar button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cizgiler{display:grid;grid-template-columns:66px 1fr;gap:10px;align-items:center}
+.cizgiler .cift{display:flex;flex-direction:column;gap:2px}
+.cizgiler .satir{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;font-family:var(--mono);font-size:12px}
+.cizgiler .ray{height:10px;background:var(--soft);border-radius:0 4px 4px 0} .cizgiler .ray i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--muted)}
+.cizgiler .sn .ray i{background:var(--accent)}
+.lejant{display:flex;gap:14px;font-size:12px;color:var(--muted)} .lejant span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--muted)} .lejant .sn::before{background:var(--accent)}
+.cip.sakin{background:var(--soft);color:var(--ink)}
+.ligler{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.ligler label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:11px 10px;cursor:pointer;font-weight:500} .ligler label.secili{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ligler input{width:20px;height:20px;accent-color:var(--accent);margin:0;flex:none}
+.ikili{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden} .ikili button{font:inherit;font-weight:600;border:0;background:var(--panel);color:var(--muted);padding:7px 12px;cursor:pointer} .ikili button[aria-pressed="true"]{background:var(--soft);color:var(--ink)}
+.haftaBas{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0} .haftaBas h2{font-size:18px}
+.dar td.son{white-space:nowrap;word-spacing:-.3em} .dar td.tek{white-space:nowrap}
+.dar2{gap:8px} .btn:disabled{opacity:.4;cursor:default}
+.arti2{color:var(--flag)} .eksi2{color:var(--ev)} .duz{margin:4px 0 0;padding-left:18px}
+/* ---- Panel ve grafik parçaları ---- */
+.panel{border-radius:14px;padding:16px;gap:12px} .mac{border-radius:14px;padding:12px 14px;gap:9px} .kutu{border-radius:10px;padding:10px 12px}
+#ip{position:fixed;z-index:20;max-width:min(280px,calc(100vw - 16px));background:var(--ust);color:var(--ust-ink);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:6px 10px;font-size:12.5px;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+.arma{display:inline-grid;place-items:center;width:var(--b,24px);height:var(--b,24px);flex:none;vertical-align:middle} .arma img{width:var(--b,24px);height:var(--b,24px);object-fit:contain;display:block} .arma.yok{border-radius:50%;background:var(--soft);color:var(--muted);font:600 calc(var(--b,24px)*.4)/1 var(--display)}
+.uclu{display:flex;gap:2px;width:100%} .uclu span{min-width:3px;height:26px;display:grid;place-items:center;color:#fff;font:600 13px/1 var(--mono)} .uclu.ince span{height:8px} .uclu span:first-child{border-radius:6px 0 0 6px} .uclu span:last-child{border-radius:0 6px 6px 0}
+.uclu .ev{background:var(--ev)} .uclu .ber{background:var(--ber)} .uclu .dep{background:var(--dep)}
+/* Maç kartı */
+.mac .tkm{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:5px 9px;align-items:center} .mac .tkm .ta{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mac .tkm .go{font:600 15px/1 var(--mono)}
+.ihs{display:grid;grid-template-columns:repeat(3,1fr);font-size:12px;gap:0 6px} .ihs>span:nth-child(2){text-align:center} .ihs>span:nth-child(3){text-align:right} .ihs b{font-family:var(--mono);font-weight:600} .ihs .o{color:var(--muted);font-family:var(--mono)}
+.sts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:9px} .sts>span{display:flex;flex-direction:column;gap:3px;min-width:0} .sts small{font-size:11px;color:var(--muted)} .sts b{font:600 15px/1.1 var(--mono)} .sts .iki2{display:flex;justify-content:space-between;font:10px/1 var(--mono);letter-spacing:-.05em;color:var(--muted)}
+.bol{display:flex;gap:2px;height:5px} .bol i{border-radius:3px;background:var(--ev);min-width:2px} .bol i+i{background:var(--dep)}
+/* Öne çıkanlar */
+.one{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(212px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:2px max(16px,env(safe-area-inset-left,0px))}
+.one button{scroll-snap-align:center;font:inherit;text-align:left;cursor:pointer;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:13px 14px;color:var(--ust-ink);background:linear-gradient(150deg,#1d2a34,#121a21);display:flex;flex-direction:column;gap:7px;min-width:0} .one button:hover{border-color:var(--accent)}
+.one .bs{font-size:12px;color:var(--ust-muted)} .one .sy{font:700 30px/1 var(--display);letter-spacing:-.02em} .one .sy small{font:500 12px/1.2 var(--body);color:var(--ust-muted);letter-spacing:0;margin-left:6px} .one .kim{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;min-width:0} .one .kim span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.one .tr{height:5px;border-radius:3px;background:rgba(255,255,255,.14);position:relative} .one .tr i{display:block;height:100%;border-radius:3px;background:#4cc3a5} .one .tr u{position:absolute;top:-3px;width:2px;height:11px;background:#fff}
+/* Maç afişi */
+.afis{border-radius:18px;padding:16px 16px 14px;color:var(--ust-ink);display:flex;flex-direction:column;gap:14px;background:radial-gradient(120% 130% at 0 0,rgba(42,120,214,.42),transparent 52%),radial-gradient(120% 130% at 100% 0,rgba(194,87,26,.42),transparent 52%),#121a21}
+.afis .ub{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:12.5px;color:var(--ust-muted)}
+.afis .karsi{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;text-align:center} .afis h2{font-size:clamp(16px,4.6vw,24px);margin-top:8px;overflow-wrap:anywhere} .afis .orta b{display:block;font:700 clamp(28px,9vw,46px)/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums} .afis .orta small{display:block;margin-top:5px;color:var(--ust-muted);font-size:12px;max-width:118px}
+.afis .arma{--b:clamp(58px,17vw,92px);filter:drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 4px 10px rgba(0,0,0,.4))} .afis .arma.yok{background:rgba(255,255,255,.12);color:#fff}
+.afis .uclu span{height:34px;font-size:15px} .afis .ihs{color:var(--ust-muted)} .afis .hakemSec{border-color:rgba(255,255,255,.14)} .afis .muted{color:var(--ust-muted)} .afis .cip{background:rgba(255,255,255,.12);color:var(--ust-ink)}
+/* Karşılıklı çubuklarda lig ortalaması */
+.cubuk{position:relative} .cubuk u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.6}
+/* Sütunlar */
+.sutun .alan{position:relative;display:flex;gap:4px;border-bottom:1px solid var(--line)} .sutun .s{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%} .sutun .s i{display:block;flex:none;width:min(100%,30px);border-radius:4px 4px 0 0;background:var(--ev);min-height:2px} .sutun .s i.dep{background:var(--dep)} .sutun .s i.top{background:var(--accent)}
+.sutun .s em{font:500 11px/1.3 var(--mono);color:var(--muted);position:relative;z-index:2;background:var(--panel);border-radius:3px;padding:0 1px} .sutun .olcu{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.55;z-index:1;pointer-events:none} .sutun .olcu.ince2{border-top:1px solid var(--muted)}
+.altlar{display:flex;gap:4px;margin-top:5px} .altlar>span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted)} .altlar .gm{font:600 10px/15px var(--body);width:15px;text-align:center;border-radius:4px;background:var(--soft);color:var(--muted)} .altlar .gm.g{background:var(--good);color:var(--panel)} .altlar .gm.m{background:var(--bad);color:var(--panel)}
+.lejant2,.lejant3{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:8px} .lejant2 .cz::before{content:"";display:inline-block;width:16px;border-top:2px dashed var(--ink);opacity:.6;margin-right:6px;vertical-align:middle} .lejant2 .cz.ince2::before{border-top:1px solid var(--muted)} .lejant3 b{color:var(--ink);font-family:var(--mono)}
+/* Skor haritası */
+.harita{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 6px;max-width:460px;width:100%} .harita .eks{grid-column:2;font-size:12px;color:var(--muted);text-align:center} .harita .eksY{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:var(--muted);text-align:center} .harita .tk::before{width:8px;height:8px}
+.harita .kare{display:grid;grid-template-columns:22px repeat(var(--n),minmax(0,1fr));gap:3px} .harita b{display:grid;place-items:center;font:500 12px/1 var(--mono);color:var(--muted);min-height:20px} .harita .kare span{aspect-ratio:1.25;border-radius:5px;display:grid;place-items:center;font:500 12px/1 var(--mono);background:color-mix(in srgb,var(--accent) var(--k),var(--soft))} .harita .kare .koyu{color:var(--accent-ink)} .harita .kare .en{outline:2px solid var(--ink);outline-offset:1px;font-weight:700}
+/* Aralıklar */
+.aralik{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px 10px;align-items:center} .aralik>b{font-size:13px} .ray3{display:flex;flex-direction:column;gap:3px} .ray3 .r{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:center} .ray3 .yol{position:relative;height:14px;border-radius:7px;background:var(--soft)} .ray3 .yol i{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--ev);opacity:.45} .ray3 .yol u{position:absolute;top:1px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ev);box-shadow:0 0 0 2px var(--panel)} .ray3 .dep i,.ray3 .dep u{background:var(--dep)} .ray3 .top i,.ray3 .top u{background:var(--accent)}
+.ray3 em{font:600 13px/1.1 var(--mono)} .ray3 em small{font-weight:400;font-size:11px;color:var(--muted);margin-left:6px}
+/* Kaynak karşılaştırması */
+.im::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;background:var(--accent);border-radius:50%} .im.idd::before{background:var(--idd);border-radius:2px;transform:rotate(45deg) scale(.85)} .im.sit::before{background:var(--sit);border-radius:2px}
+.noktalar{display:flex;flex-direction:column;gap:9px} .noktalar .sr{display:grid;grid-template-columns:minmax(84px,132px) minmax(0,1fr) 42px;gap:10px;align-items:center} .noktalar .ad2{font-size:13px;font-weight:600;line-height:1.2} .noktalar .de{font:600 13px/1 var(--mono);text-align:right}
+.noktalar .yol{position:relative;height:20px;border-radius:6px;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--line) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)),var(--soft)} .noktalar .yol i{position:absolute;top:9px;height:2px;background:var(--muted)} .noktalar .yol u{position:absolute;top:4px;width:12px;height:12px;margin-left:-6px;text-decoration:none} .noktalar .yol u::before{display:block;width:12px;height:12px;margin:0;box-shadow:0 0 0 2px var(--soft)}
+.noktalar .yol0{position:relative;height:14px} .noktalar .yol0 small{position:absolute;transform:translateX(-50%);font:11px/1 var(--mono);color:var(--muted)}
+/* Dağılım, çizgi */
+.sacilim{position:relative} .sacilim .tuval{position:relative;height:min(72vw,400px);border:1px solid var(--line);border-radius:10px;background:var(--soft)} .sacilim .nk{position:absolute;transform:translate(-50%,50%);line-height:0;border-radius:50%} .sacilim .nk:hover,.sacilim .nk:focus{z-index:2} .sacilim .nk:hover .arma{transform:scale(1.25)} .sacilim .dik{position:absolute;top:0;bottom:0;border-left:1px dashed var(--muted)} .sacilim .yat{position:absolute;left:0;right:0;border-top:1px dashed var(--muted)} .sacilim small{position:absolute;font-size:11.5px;color:var(--muted);line-height:1} .sacilim .yo{top:8px;left:10px} .sacilim .xo{right:10px;bottom:8px} .sacilim:not(.kare2){display:flex;flex-direction:column;gap:7px} .sacilim:not(.kare2) .yo{position:static;order:-1} .sacilim:not(.kare2) .xo{position:static;text-align:right}
+.kare2{max-width:420px;width:100%;padding:0 0 22px 34px} .kare2 .tuval{height:auto;aspect-ratio:1} .kare2 svg{position:absolute;inset:0;width:100%;height:100%} .kare2 .yv{width:var(--b);height:var(--b);background:var(--accent);box-shadow:0 0 0 2px var(--soft)} .kare2 .tx{bottom:-18px;transform:translateX(-50%)} .kare2 .ty{left:-34px;transform:translateY(50%)}
+.sfr{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;fill:none;vector-effect:non-scaling-stroke}
+.cizgiG .alan{position:relative} .cizgiG svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible} .yl{fill:none;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke:var(--accent)} .yl.ev{stroke:var(--ev)} .yl.ber{stroke:var(--ber)} .yl.dep{stroke:var(--dep)} .cizgiG u{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--panel)} .cizgiG u.ev{background:var(--ev)} .cizgiG u.ber{background:var(--ber)} .cizgiG u.dep{background:var(--dep)} .cizgiG .dk{position:absolute;top:0;bottom:0} .cizgiG .dk:hover{background:linear-gradient(90deg,transparent calc(50% - .5px),var(--muted) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px))}
+.cs::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--accent);margin-right:6px;vertical-align:middle} .cs.ev::before{background:var(--ev)} .cs.ber::before{background:var(--ber)} .cs.dep::before{background:var(--dep)}
+/* Tablo içi çubuk, küçük sütun, ısı */
+.hb{position:relative;display:inline-block;min-width:84px;width:100%;max-width:150px;height:22px;border-radius:5px;background:var(--soft);overflow:hidden;vertical-align:middle;text-align:right} .hb i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--accent) 38%,transparent);border-radius:5px} .hb.ev i{background:color-mix(in srgb,var(--ev) 42%,transparent)} .hb.dep i{background:color-mix(in srgb,var(--dep) 42%,transparent)} .hb.idd i{background:color-mix(in srgb,var(--idd) 45%,transparent)} .pm{position:relative;display:inline-block;min-width:110px;width:100%;max-width:170px;height:22px;border-radius:5px;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--muted) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)),var(--soft);vertical-align:middle} .pm i{position:absolute;top:3px;bottom:3px;border-radius:3px;background:color-mix(in srgb,var(--good) 55%,transparent)} .pm i.e{background:color-mix(in srgb,var(--bad) 55%,transparent)} .pm b{position:relative;display:block;text-align:center;font:600 12.5px/22px var(--mono)}
+.hb b{position:relative;padding:0 7px;font:600 13px/22px var(--mono)}
+button.hb{border:0;color:inherit;cursor:pointer;padding:0} button.hb:hover{outline:1px solid var(--accent)}
+.minik{display:inline-flex;gap:2px;align-items:flex-end;height:24px;vertical-align:middle} .minik i{width:6px;border-radius:2px 2px 0 0;background:var(--accent)} .minik .s0{background:var(--line)}
+td.isi{background:color-mix(in srgb,var(--accent) calc(var(--k)*1%),transparent)} td.isi.koyu{color:var(--accent-ink)}
+.tkh{display:inline-flex;align-items:center;gap:8px;font-family:var(--body)} .buyuk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px} .buyuk .kutu b{font:700 24px/1.15 var(--display)} .enk{color:var(--good);font-weight:600}
+nav .dardaki{display:none}
+@media (max-width:640px){
+nav .genis{display:none} nav .dardaki{display:block}
+.alt button{padding:9px 10px}
+body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+.ust{position:static}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--ust);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:6;justify-content:space-between}
+nav button{flex:1;padding:10px 2px;font-size:13px}
+.alt{position:sticky;top:0;background:var(--bg);z-index:4}
+select,input{font-size:16px}
+th.gizle,td.gizle{display:none}
+.kars{grid-template-columns:34px 1fr 108px 1fr 34px;gap:7px 5px}
+.okuma li{grid-template-columns:1fr;gap:2px}
+.dar th,.dar td{padding:6px 3px;white-space:normal}
+.panel{padding:14px} .aralik{grid-template-columns:74px minmax(0,1fr)} .ray3 .r{grid-template-columns:minmax(0,1fr) 74px} .ray3 em small{margin-left:4px} .hb{min-width:62px} .pm{min-width:76px} .one{grid-auto-columns:212px} .noktalar .sr{grid-template-columns:88px minmax(0,1fr) 38px}
+.derbiAnaliz tr:first-child{display:none}
+.derbiAnaliz tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
+.derbiAnaliz td{display:block;border:0;padding:2px 0;text-align:left;white-space:normal}
+.derbiAnaliz td:first-child{font-weight:600}
+.derbiAnaliz td[data-ad]::before{content:attr(data-ad) ": ";color:var(--muted);font-family:var(--body)}
+}
+</style>
+<header class="ust"><div><h1>Bahis Analiz</h1>
+  <nav role="tablist">
+    <button role="tab" data-sekme="tarama" aria-selected="true">Maçlar</button>
+    <button role="tab" data-sekme="derbi" aria-selected="false">Derbiler</button>
+    <button role="tab" data-sekme="hakem" aria-selected="false">Hakemler</button>
+    <button role="tab" data-sekme="oyuncu" aria-selected="false">Oyuncular</button>
+    <button role="tab" data-sekme="karne" class="genis" aria-selected="false">Karne</button>
+    <button role="tab" data-sekme="kupon" class="genis" aria-selected="false">Kuponlarım</button>
+    <button role="tab" data-sekme="sistem" class="genis" aria-selected="false">Sistemim</button>
+    <button role="tab" data-sekme="ligler" class="genis" aria-selected="false">Ligler</button>
+    <button role="tab" data-sekme="daha" class="dardaki" aria-selected="false">Daha</button>
+  </nav><button id="guncel" type="button" data-sekme="veri">Veri yükleniyor…</button></div></header>
+<main id="icerik"></main>
+<script type="module">
+import {KUPA_LIG,takimLig,DERBI_MIN,DERBI_STAT,ILK,KIRMIZI,MINMAC,OYUNCU_STAT,SI,SISTEM,SKORSUZ,STAT,ULKE,arsivOku,ciftAd,kuponAnaliz,siteIhtimal,deger,durumu,gecmis,guc,haftaAd,haftalar,hakemBirlestir,havuz,kazanan,kur,macSim,marj,olasilik,ort,orta,oynat,oyuncuKur,paketAc,paysiz,senaryoHesap,senaryoKur,sezonSim,ters,toplam,uyum} from "./model.mjs";
+import {aralik,artiEksi,cizgi,el,guvenilir,hucre,ipucuKur,minik,noktalar,sacilim,skorHarita,sutun,ucluCubuk} from "./grafik.mjs";
+
+const $=s=>document.querySelector(s);
+const f1=x=>x==null||isNaN(x)?'–':x.toFixed(1).replace('.',','),f2=x=>x.toFixed(2).replace('.',','),yz=x=>'%'+Math.round(x*100);
+const TZ='Europe/Istanbul',gunAd=t=>new Date(t).toLocaleDateString('tr-TR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'}),saat=t=>new Date(t).toLocaleTimeString('tr-TR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}),kisaTarih=t=>new Date(t).toLocaleDateString('tr-TR',{timeZone:TZ,day:'2-digit',month:'2-digit',year:'2-digit'});
+const KAPSAM={ev:'Ev sahibi',dep:'Deplasman',top:'Toplam'};
+let V,M,S,durum={sekme:'tarama',mac:null,alt:'ozet',hakem:null,hakemLig:'',sen:'',senStat:'of',senYan:'',lig:'',gun:'',ligSec:null,ligStat:'of',ligSira:'g',oyStat:'su',karTur:'hepsi',formStat:'su',formYon:'kendi'};let hakemAd;
+let secimler={};try{secimler=JSON.parse(localStorage.getItem('secimler')||'{}');}catch{}
+const kaydet=()=>{try{localStorage.setItem('secimler',JSON.stringify(secimler));}catch{}};
+const ad=id=>V.tk[id]||id;
+// Takım arması servisin açık resim adresinden gelir; açılmazsa baş harf kalır
+const arma=(id,b)=>{const k=el('span',{class:'arma',style:b?`--b:${b}px`:null}),i=el('img',{src:`https://media.api-sports.io/football/teams/${id}.png`,alt:'',loading:'lazy',decoding:'async'});i.addEventListener('error',()=>{k.classList.add('yok');k.replaceChildren(String(ad(id))[0]);});k.append(i);return k;};
+const takimAd=(id,b=20)=>el('span',{class:'tkh'},arma(id,b),ad(id));
+// Maç sonucu ihtimalleri: bu site (önceden hesaplanıp veriye yazılır) ve İddaa (payı ayıklanmış). Yurt dışı bahis sitelerinin oranları alınmaz: Türkiye'de yasa dışı.
+const ihtimal=m=>V.w?.[m.i]||(x=>x&&kazanan(x.sim))(simAl(m));
+function kaynaklar(m){const s={biz:ihtimal(m)},i=V.io?.[m.i];
+  if(i?.ms){s.idd=paysiz(i.ms).p;s.iddO=i.ms;}return s;}
+const ayrisma=k=>{const o=k.idd;if(!o||!k.biz)return null;const f=k.biz.map((v,i)=>v-o[i]),i=f.reduce((a,v,n)=>Math.abs(v)>Math.abs(f[a])?n:a,0);return {i,f:f[i],biz:k.biz[i],o:o[i]};};
+let hakemSecim={};try{hakemSecim=JSON.parse(localStorage.getItem('hakem')||'{}');}catch{}
+const hakemKaydet=()=>{try{localStorage.setItem('hakem',JSON.stringify(hakemSecim));}catch{}};
+// Maçı, sayfada seçilen hakemle birlikte verir
+const macAl=m=>hakemSecim[m.i]?{...m,r:hakemSecim[m.i]}:m;
+const git=(...y)=>{location.hash=y.join('/');scrollTo(0,0);};
+const cz=c=>String(c).replace('.',','),kucuk=k=>SI[k].ad.toLocaleLowerCase('tr'),tire=v=>v==null?'–':v;
+const yuzde=x=>{const y=Math.round((x-1)*100);return y===0?'aynı':`${y>0?'+':'−'}%${Math.abs(y)}`;};
+const ligOpt=sec=>[el('option',{value:''},'Bütün ligler'),...Object.entries(V.lig).map(([id,a])=>el('option',{value:id,selected:id==sec},a))];
+
+let G,esik={};try{esik=JSON.parse(localStorage.getItem('esik')||'{}');}catch{}
+const esikKaydet=()=>{try{localStorage.setItem('esik',JSON.stringify(esik));}catch{}};
+function uygunluk(m0){const m=macAl(m0),o=G.simdi(m);if(!o)return null;
+  return SISTEM.flatMap(st=>(st.yon?[0,1]:[0]).map(yon=>({st,yon,...uyum(st,o,yon,esik[st.id])})));}
+const sistemYazi=(m,u)=>u.st.yon?`${u.st.ad}: ${ad(u.yon?m.a:m.h)}${u.st.id==='ofs'?' kuruyor, '+ad(u.yon?m.h:m.a)+' düşüyor':''}`:u.st.ad;
+const derbiMi=m=>!!V.d?.[ciftAd(m.h,m.a)];
+function isaretler(m){const u=uygunluk(m),c=u?u.filter(x=>x.tamam).map(x=>sistemYazi(m,x)):[];if(derbiMi(m))c.unshift('Derbi');return c;}
+function derbiPanel(m,ekle){
+  const rows=V.d?.[ciftAd(m.h,m.a)];if(!rows)return null;
+  const ks=['kart','fa','of','su','ko','gol'];
+  const hakemEski=m.r?rows.filter(x=>x.s&&x.r===m.r):[];
+  return el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},'Derbi analizi'),el('span',{class:'rozet uyar'},'Derbi')),
+    el('div',{class:'kutu'},['kart','fa'].map(k=>{const b=M.beklenen(m,k),d=b?.derbi;if(!b||!d)return null;const c=Math.floor(ort(d.top))+0.5;
+      return el('div',{},`Aralarındaki son ${d.n} maçta ortalama ${f1(ort(d.top))} ${SI[k].ad.toLocaleLowerCase('tr')} çıktı, ${d.top.filter(v=>v>c).length} tanesi ${String(c).replace('.',',')} üst bitti. Bu maçta beklenen: ${f1(b.top)}.`);})),
+    el('div',{class:'kaydir'},el('table',{class:'derbiAnaliz'},
+      el('tr',{},el('th',{},'Toplam'),el('th',{},'Aralarındaki maçlarda ortalama'),el('th',{},'Sezona göre beklenen'),el('th',{},'Derbi beklenen'),el('th',{},'Aralarındaki maçlarda üst'),el('th',{},'')),
+      ks.map(k=>{const b=M.beklenen(m,k),d=b?.derbi;if(!b||!d)return null;
+        const c0=Math.floor(b.top)+0.5,cz=[c0-1,c0,c0+1].filter(c=>c>0),fark=ort(d.top)/b.sezon.top;
+        return el('tr',{},el('td',{},SI[k].ad),el('td',{'data-ad':'Aralarında ortalama'},el('b',{},f1(ort(d.top))),el('span',{class:'muted'},` (${d.n} maç, en az ${Math.min(...d.top)}, en çok ${Math.max(...d.top)})`)),
+          el('td',{class:'muted','data-ad':'Sezona göre beklenen'},f1(b.sezon.top)),el('td',{'data-ad':'Derbi beklenen'},DERBI_STAT.includes(k)&&d.n>=DERBI_MIN?el('b',{},f1(b.top)):el('span',{class:'muted'},'sezon hesabı')),
+          el('td',{'data-ad':'Aralarında üst'},cz.map(c=>`${String(c).replace('.',',')}: ${d.top.filter(v=>v>c).length}/${d.n}`).join(' · ')),
+          el('td',{},el('button',{class:'btn ikincil',onclick:()=>ekle(k,'top',c0)},'Oranla karşılaştır')));}))),
+    el('div',{class:'num'},m.r?[`Hakem ${m.r}: `,
+      hakemEski.length?`Bu derbiyi daha önce yönetmiş: ${hakemEski.map(x=>`${kisaTarih(x.t)} ${toplam(x,'kart')} kart, ${toplam(x,'fa')} faul`).join('; ')}.`:'Listedeki eski maçlarda bu derbiyi yönetmemiş.']:'Hakem seçilmedi. Yukarıdan seçince kart ve faul beklentisi ona göre yeniden hesaplanır.'),
+    el('p',{class:'not'},`Listedeki ${Object.keys(V.d).length} derbinin eski maçlarında kart lig ortalamasının ${f2(M.derbiCarpan.kart)} katı, faul ${f2(M.derbiCarpan.fa)} katı çıktı. Kart ve faulde "derbi beklenen", sezon hesabını bu katla büyütür ve bu iki takımın aralarındaki son maçların ortalamasıyla harmanlar, sonra seçili hakemi uygular; bütün sayfa bu sayıyı kullanır. Öbür istatistiklerde aralarındaki maçlar yalnız bilgi olarak gösterilir. Eski maçlarda kadrolar, teknik direktörler ve hakem farklıydı.`));
+}
+function ustTablo(st,h,cizgiler,baslik,dugme){
+  return el('div',{class:'kaydir'},el('table',{},
+    el('tr',{},el('th',{},baslik),el('th',{},'Uyan maçlarda üst'),el('th',{},'Bütün maçlarda üst'),dugme?el('th',{},''):null),
+    cizgiler.filter(c=>c>0).map(c=>el('tr',{},el('td',{},`${String(c).replace('.',',')} üst`),el('td',{},el('b',{},h.uyan.length?yz(h.ust(h.uyan,c)):'–')),el('td',{class:'muted'},yz(h.ust(h.hepsi,c))),dugme?el('td',{},el('button',{class:'btn ikincil',onclick:()=>dugme(c)},'Oranla karşılaştır')):null))));
+}
+function eskiTablo(eski,hakemsiz){
+  return el('div',{class:'kaydir'},el('table',{},
+    el('tr',{},el('th',{},'Maç'),el('th',{},'Skor'),['kart','fa','of','su','ko'].map(k=>el('th',{},SI[k].ad)),hakemsiz?null:el('th',{},'Hakem')),
+    eski.map(x=>el('tr',{},el('td',{},`${kisaTarih(x.t)} ${ad(x.h)} – ${ad(x.a)}`),el('td',{},`${x.gh}-${x.ga}`),['kart','fa','of','su','ko'].map(k=>el('td',{},x.s?`${tire(deger(x,0,k))}-${tire(deger(x,1,k))}`:'–')),hakemsiz?null:el('td',{class:'muted'},x.r||'–')))));
+}
+function derbiler(){
+  const ligi=takimLig(V);
+  const yak=V.m.filter(m=>bekliyor(m)&&Date.parse(m.t)>SIMDI()&&Date.parse(m.t)<Date.now()+21*864e5&&derbiMi(m));
+  const top=(rows,k)=>rows.map(x=>x.s?toplam(x,k):null).filter(v=>v!=null);
+  const liste=Object.entries(V.d).map(([c,rows])=>{const [a,b]=c.split('-');return {c,a,b,lig:ligi[a],rows,kart:top(rows,'kart'),fa:top(rows,'fa')};}).filter(x=>x.kart.length)
+    .filter(x=>!durum.lig||x.lig==durum.lig).sort((x,y)=>ort(y.kart)-ort(x.kart));
+  const sec=liste.find(x=>x.c===durum.derbi);
+  return el('div',{class:'wrap'},
+    el('div',{class:'panel'},el('h2',{},'Yaklaşan derbiler'),
+      yak.length?el('div',{class:'gun'},yak.map(m=>macKart(m,'tam'))):el('p',{class:'muted'},'Önümüzdeki üç haftada listedeki derbilerden maç yok.'),
+      el('p',{class:'not'},'Bir derbiye dokununca maç açılır; aralarındaki maçların dökümü Geçmiş bölümündedir.')),
+    el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},'Bütün derbiler'),
+        el('select',{id:'derbiLig','aria-label':'Lig',onchange:e=>{durum.lig=e.target.value;ciz();}},el('option',{value:''},'Bütün ligler'),Object.entries(V.lig).map(([id,a])=>el('option',{value:id,selected:id==durum.lig},a)))),
+      sec?el('div',{class:'secenek'},el('b',{},`${ad(sec.a)} – ${ad(sec.b)}: son ${sec.rows.length} maç`),
+        el('div',{class:'num'},`Kart: ortalama ${f1(ort(sec.kart))}, en az ${Math.min(...sec.kart)}, en çok ${Math.max(...sec.kart)} · `,[3.5,4.5,5.5,6.5].map(c=>`${String(c).replace('.',',')} üst ${sec.kart.filter(v=>v>c).length}/${sec.kart.length}`).join(' · ')),
+        el('div',{class:'num'},`Faul: ortalama ${f1(ort(sec.fa))}, en az ${Math.min(...sec.fa)}, en çok ${Math.max(...sec.fa)}`),
+        eskiTablo(sec.rows)):null,
+      el('div',{class:'kaydir'},el('table',{class:'dar'},
+        el('tr',{},el('th',{},'Derbi'),el('th',{class:'gizle'},'Lig'),el('th',{class:'gizle'},'Maç'),el('th',{},'Kart ort.'),el('th',{},'4,5 kart üst'),el('th',{},'Faul ort.')),
+        liste.map(x=>el('tr',{class:x.c===durum.derbi?'vurgu':''},el('td',{},el('button',{class:'btn ad',onclick:()=>{durum.derbi=x.c;ciz();scrollTo(0,0);}},arma(x.a,18),' ',arma(x.b,18),` ${ad(x.a)} – ${ad(x.b)}`)),el('td',{class:'muted gizle'},V.lig[x.lig]||''),el('td',{class:'gizle'},x.kart.length),el('td',{},hucre(ort(x.kart),ort(liste[0].kart),f1(ort(x.kart)))),el('td',{},`${x.kart.filter(v=>v>4.5).length}/${x.kart.length}`),el('td',{},f1(ort(x.fa))))))),
+      el('p',{class:'not'},'Sıralama aralarındaki son maçların kart ortalamasına göre. Bir derbinin adına dokununca son maçları açılır.')),disDerbi());
+}
+function sistemPanel(m,ekle){
+  const u=uygunluk(m);
+  if(!u)return el('div',{class:'panel'},el('h2',{},'Sistemine uygunluk'),el('p',{class:'muted'},`Takımlardan biri bu sezon henüz ${MINMAC} maç oynamadı; sistem bu maça bakamıyor.`));
+  const goster=SISTEM.flatMap(st=>{const l=u.filter(x=>x.st===st),t=l.filter(x=>x.tamam);return t.length?t:[l.sort((a,b)=>b.kac-a.kac)[0]];});
+  return el('div',{class:'panel'},el('h2',{},'Sistemine uygunluk'),el('div',{class:'iki'},goster.map(x=>{
+    const st=x.st,h=havuz(st,G,esik[st.id]),kapsam=st.hedef==='top'?'top':((st.hedef==='takim')===(x.yon===0)?'ev':'dep'),b=M.beklenen(m,st.stat);
+    let cz=st.cizgi;if(st.id==='sut'&&b){const c0=Math.floor(b[kapsam])+0.5;cz=[c0-2,c0,c0+2];}
+    const kim=kapsam==='top'?'Toplam':ad(kapsam==='ev'?m.h:m.a);
+    return el('div',{class:'secenek'},
+      el('div',{class:'bar'},el('b',{},sistemYazi(m,x)),el('span',{class:'rozet '+(x.tamam?'uyar':'uymaz')},x.tamam?'Uyuyor':`Uymuyor (${x.kac}/${x.kos.length})`)),
+      el('div',{class:'muted'},st.ne),
+      x.kos.map(k=>el('div',{class:'num'},el('span',{class:k.ok?'arti':'eksi'},k.ok?'✓ ':'✗ '),`${k.ad}: `,k.deger==null?'bilinmiyor (hakem seçilmedi ya da 3 maçı yok)':`lig ortalamasının ${f2(k.deger)} katı`,el('span',{class:'muted'},` · eşik ${f2(k.esik)}`))),
+      ustTablo(st,h,cz,`${kim} ${SI[st.stat].ad.toLocaleLowerCase('tr')}`,c=>ekle(st.stat,kapsam,c)),
+      el('div',{class:'not'},`Bu maçta beklenen: ${f1(b?.[kapsam])}. Bu sezon ${h.uyan.length} maç aynı koşullara uydu.`));})),
+    el('p',{class:'not'},`Yüzdeler bu sezonun ${Object.keys(V.lig).length} ligindeki maçlardan gelir; her maç yalnız kendinden önceki sayılarla değerlendirildi. Siteler bu takımlar için çizgiyi ve oranı zaten ayarlar: yüksek tutma oranı tek başına iyi oran demek değildir. "Oranla karşılaştır" çizgiyi Oranlar bölümüne ekler. Eşikler Sistemim sayfasından değişir.`));
+}
+// Her sistemin kuralı, o anki eşiklerle düz cümle
+const fazla=x=>Math.abs(x-1)<.005?'en az lig ortalaması kadar':x>1?`lig ortalamasından %${Math.round((x-1)*100)} fazla`:`lig ortalamasından en çok %${Math.round((1-x)*100)} az`;
+const SADE_KURAL={
+  ofs:e=>[`Bazı takımlar defansı öne çıkarıp rakibini sürekli ofsayta düşürür. Bir takımın rakipleri ona karşı ${fazla(e[0])} ofsayta düşüyorsa ve bu maçtaki rakibi de zaten ${fazla(e[1])} ofsayta düşen bir takımsa maç işaretlenir.`,'Bakılan bahis: tuzağı kuran takımın rakibinin ofsayt üstü.'],
+  sut:e=>[`Takım ${fazla(e[0])} şut çekiyorsa ve bu maçtaki rakibi ${fazla(e[1])} şut yiyorsa maç işaretlenir.`,'Bakılan bahis: o takımın kendi şut üstü.'],
+  kart:e=>[`İki takım ortalamada ${fazla(e[0])} kart görüyorsa ve maçın hakemi ${fazla(e[1])} kart gösteriyorsa maç işaretlenir.`,'Bakılan bahis: maçın toplam kart üstü.'],
+  gol:e=>[`İki takım hem çok atıyor hem çok yiyorsa, yani birinin atışı ile öbürünün yiyişi birlikte ${fazla(e[0])} ise maç işaretlenir.`,'Bakılan bahis: maçın toplam gol üstü.']};
+function sistemim(){
+  return el('div',{class:'wrap'},
+    el('div',{class:'panel'},el('h2',{},'Sistem ne demek?'),
+      el('p',{style:'margin:0'},'Sistem, "bu maçta şu bahse bak" diyen basit bir kuraldır. Site her maçı bu dört kurala sokar; kurala uyan maçın kartında sistemin adı çıkar (örneğin "Gollü maç").'),
+      el('p',{style:'margin:0'},'Kurallar takımı kendi liginin ortalamasıyla kıyaslar. "1,25 katı", ortalamadan %25 fazla demektir: ligde maç başı 2 ofsayt düşülüyorsa 1,25 katı 2,5 ofsayttır.'),
+      el('p',{style:'margin:0'},'Her kuralın altındaki tablo, bu sezon kurala uyan maçlarda o üst bahsinin kaç kez geldiğini gösterir; yanında bütün maçlardaki oranı yazar. Uyanlarda yüzde belirgin şekilde yüksekse kural işe yarıyor demektir.'),
+      el('p',{class:'not'},'Kurallar senin anlattığın bakıştan ve kupon arşivinden çıkarıldı; eşikleri istediğin gibi değiştirebilirsin, tablo hemen yenilenir. Kural yalnız "bakılacak maç" der, oyna demez.')),
+    SISTEM.map(st=>{const e=(esik[st.id]??=st.kosul.map(c=>c.esik)),h=havuz(st,G,e),ort=l=>l.length?f1(l.reduce((a,b)=>a+b,0)/l.length):'–';
+      return el('div',{class:'panel'},el('h2',{},st.ad),SADE_KURAL[st.id](e).map((x,i)=>el('p',{style:i?'margin:0;font-weight:600':'margin:0'},x)),
+        st.kosul.map((c,i)=>el('label',{class:'bar'},el('span',{class:'muted'},`${c.ad}: lig ortalamasının en az`),el('input',{class:'kisa',id:`e_${st.id}_${i}`,type:'number',step:'0.05',min:'0',value:e[i],onchange:ev=>{e[i]=+ev.target.value;esikKaydet();ciz();}}),'katı')),
+        el('div',{class:'num'},`Bu sezon ${h.uyan.length} ${st.yon?'takım-maç':'maç'} uydu (${h.hepsi.length} içinden). Uyanlarda ortalama ${ort(h.uyan)}, hepsinde ${ort(h.hepsi)}.`),
+        ustTablo(st,h,st.cizgi,st.hedef==='top'?'Toplam '+SI[st.stat].ad.toLocaleLowerCase('tr'):st.hedef==='rakip'?'Rakibin ofsaytı':'Takımın şutu'),
+        el('div',{},el('button',{class:'btn ikincil',onclick:()=>{esik[st.id]=st.kosul.map(c=>c.esik);esikKaydet();ciz();}},'Başlangıç eşiklerine dön')));}));
+}
+// ---- Sonradan yüklenen dosyalar ----
+const ekler={};
+function ekAl(f){if(!(f in ekler)){ekler[f]=null;fetch(f).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{if(f==='gecen.json')V.tk={...d.tk,...V.tk};ekler[f]=d;ciz();}).catch(()=>{ekler[f]=false;ciz();});}return ekler[f];}
+const yukleniyor=d=>el('p',{class:'muted'},d===false?'Yüklenemedi; sayfayı yenile.':'Yükleniyor…');
+const bekliyor=m=>m.gh==null&&!m.x,SIMDI=()=>Date.now()-2*36e5;
+const saklanan=(ad,ilk)=>{try{return JSON.parse(localStorage.getItem(ad))??ilk;}catch{return ilk;}},sakla=(ad,v)=>{try{localStorage.setItem(ad,JSON.stringify(v));}catch{}};
+
+// ---- Maçlar: lig seçimi, haftalık fikstür, günlük liste ----
+const KART_STAT=[['gol','Gol'],['su','Şut'],['ko','Korner'],['kart','Kart'],['of','Ofsayt'],['fa','Faul']];
+let ligSecim=saklanan('ligler',null),gorunum=saklanan('gorunum','hafta');
+const ligSira=()=>Object.entries(V.lig).sort(([x],[y])=>(y==='203')-(x==='203')); // Süper Lig başta
+const secili=l=>!!ligSecim?.includes(String(l));
+function macKart(m0,gunlu){
+  const m=macAl(m0),bitti=m.gh!=null,c=bitti?[]:isaretler(m),b=Object.fromEntries(KART_STAT.map(([k])=>[k,bitti?null:M.beklenen(m,k)]));
+  const say=(k,y)=>bitti?(y==='top'?toplam(m,k):deger(m,y==='ev'?0:1,k)):b[k]?.[y],yaz=v=>bitti?tire(v):f1(v),var_=bitti?!!m.s:!!b.gol;
+  const kat=m.r&&!bitti?M.hakemKat(m.r,'kart'):1,p=!bitti&&var_?ihtimal(m):null,K=p?kaynaklar(m):{},o=K.iddO;
+  const takim=(t,y)=>[arma(t,24),el('span',{class:'ta'},ad(t)),el('span',{class:'go'},bitti?String(y==='ev'?m.gh:m.ga):var_?f1(b.gol[y]):'')];
+  return el('button',{class:'mac',onclick:()=>git('mac',m.i,'ozet')},
+    el('span',{class:'ust2'},el('span',{},gunlu?V.lig[m.l]:m.r?`Hakem ${m.r}`:bitti?'':'Hakem seçilmedi'),el('span',{class:'mono'},m.x?'Ertelendi':bitti?'Bitti':gunlu==='tam'?`${gunAd(m.t)} ${saat(m.t)}`:saat(m.t))),
+    el('span',{class:'tkm'},takim(m.h,'ev'),takim(m.a,'dep')),
+    p?el('span',{},ucluCubuk(p,[ad(m.h),'Berabere',ad(m.a)],true),el('span',{class:'ihs',style:'margin-top:5px'},['1','0','2'].map((a,i)=>el('span',{},`${a} `,el('b',{},yz(p[i])),o?el('span',{class:'o'},' '+f2(o[i])):null)))):null,
+    !var_?el('span',{class:'muted'},bitti?'Bu maçın istatistiği yok.':'Takımlar için yeterli veri yok.'):
+      el('span',{class:'sts'},KART_STAT.slice(1).map(([k,a])=>{const x=say(k,'ev'),y=say(k,'dep');return el('span',{},el('small',{},a),el('b',{},yaz(say(k,'top'))),el('span',{class:'bol'},el('i',{style:`flex:${x||0}`}),el('i',{style:`flex:${y||0}`})),el('span',{class:'iki2'},el('span',{},yaz(x)),el('span',{},yaz(y))));})),
+    c.length||kat>1.03||kat<.97?el('span',{class:'cipler'},c.map(x=>el('span',{class:'cip'},x)),kat>1.03?el('span',{class:'cip'},`Hakem kartı artırıyor ${yuzde(kat)}`):kat<.97?el('span',{class:'cip sakin'},`Hakem kartı azaltıyor ${yuzde(kat)}`):null):null);
+}
+// Seçili liglerin önümüzdeki yedi gününde uçta duran maçlar
+function oneCikan(){
+  const l=V.m.filter(m=>bekliyor(m)&&Date.parse(m.t)>SIMDI()&&Date.parse(m.t)<Date.now()+7*864e5&&secili(m.l)).map(macAl);if(l.length<3)return null;
+  const kart=(bas,m,sayi,ek,oran,isaret,alt,ne)=>el('button',{onclick:()=>git('mac',m.i,alt||'ozet')},el('span',{class:'bs'},bas),el('span',{class:'sy'},sayi,el('small',{},ek)),el('span',{class:'tr'},el('i',{style:`width:${Math.min(100,oran*100)}%`}),el('u',{style:`left:${Math.min(99,isaret*100)}%`})),
+    el('span',{class:'kim'},arma(m.h,20),arma(m.a,20),el('span',{},`${ad(m.h)} – ${ad(m.a)}`)),el('span',{class:'bs'},`${ne||V.lig[m.l]}, ${new Date(m.t).toLocaleDateString('tr-TR',{timeZone:TZ,weekday:'short'})} ${saat(m.t)}`));
+  const en=(k,bas)=>{let x=null;for(const m of l){const b=M.beklenen(m,k);if(b&&(!x||b.top>x.v))x={m,v:b.top};}if(!x)return null;const s=M.L[x.m.l].st[k],o=s.Lh+s.La;return kart(bas,x.m,f1(x.v),`lig ort. ${f1(o)}`,x.v/(o*1.7),1/1.7);};
+  let a=null;for(const m of l){const q=ayrisma(kaynaklar(m));if(q&&(!a||Math.abs(q.f)>Math.abs(a.f)))a={m,...q};}
+  return el('section',{'aria-label':'Öne çıkanlar'},el('div',{class:'one'},en('gol','En gollü beklenen maç'),en('kart','En kartlı beklenen maç'),en('ko','En çok korner beklenen maç'),en('su','En çok şut beklenen maç'),
+    a?kart('Oranlardan en farklı maç',a.m,yz(a.biz),`oranlar ${yz(a.o)}`,a.biz,a.o,'oran',['Ev sahibi kazanır','Berabere','Deplasman kazanır'][a.i]):null));
+}
+function ligSecici(){
+  const degis=(id,v)=>{const s=new Set(ligSecim||[]);v?s.add(id):s.delete(id);ligSecim=[...s];sakla('ligler',ligSecim);ciz();};
+  const hepsi=v=>{ligSecim=v;sakla('ligler',ligSecim);ciz();};
+  return el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},'Hangi ligleri görmek istiyorsun?'),
+      el('button',{class:'btn ikincil',onclick:()=>hepsi(Object.keys(V.lig))},'Hepsini seç'),el('button',{class:'btn ikincil',onclick:()=>hepsi([])},'Temizle')),
+    el('div',{class:'ligler'},ligSira().map(([id,a])=>{const i=el('input',{type:'checkbox',id:'lig'+id,onchange:e=>degis(id,e.target.checked)});i.checked=secili(id);return el('label',{class:secili(id)?'secili':''},i,a);})),
+    el('div',{},el('button',{class:'btn',onclick:()=>{durum.ligAc=false;ciz();scrollTo(0,0);},disabled:!ligSecim?.length},'Maçları göster')));
+}
+const HAFTA={};
+function ligHafta(l){
+  const H=HAFTA[l]??=haftalar(V.m.filter(m=>m.l==l),Date.now()),i=Math.min(H.l.length-1,Math.max(0,(durum.hafta??={})[l]??H.i)),h=H.l[i];if(!h)return null;
+  // Haftanın günlerine denk gelen, başka haftadan kalma (ertelenmiş) maçlar da listeye girer
+  const z=h.m.filter(m=>!m.x).map(m=>Date.parse(m.t)).filter(t=>Math.abs(t-h.orta)<4*864e5),bas=Math.min(...z)-864e5,son=Math.max(...z)+864e5;
+  const ek=V.m.filter(m=>m.l==l&&m.w!==h.w&&!m.x&&Date.parse(m.t)>bas&&Date.parse(m.t)<son&&Math.abs(H.l.findIndex(x=>x.w===m.w)-i)>1);
+  const mac=[...h.m,...ek].sort((x,y)=>(x.x||0)-(y.x||0)||(x.t<y.t?-1:1)),gunler=[...new Set(mac.map(m=>m.x?'Ertelenen':gunAd(m.t)))];
+  const dugme=(d,a)=>el('button',{class:'btn ikincil','aria-label':a,disabled:i+d<0||i+d>=H.l.length,onclick:()=>{durum.hafta[l]=i+d;ciz();}},d<0?'‹':'›');
+  return el('section',{class:'wrap'},el('div',{class:'haftaBas'},el('h2',{},V.lig[l]),el('span',{class:'bar'},dugme(-1,'Önceki hafta'),el('b',{class:'num'},haftaAd(h.w)),dugme(1,'Sonraki hafta'),i!==H.i?el('button',{class:'btn sil',onclick:()=>{durum.hafta[l]=H.i;ciz();}},'Bu hafta'):null)),
+    gunler.map(g=>el('div',{class:'wrap dar2'},el('h3',{},g),el('div',{class:'gun'},mac.filter(m=>(m.x?'Ertelenen':gunAd(m.t))===g).map(m=>macKart(m,ek.includes(m)&&false))))));
+}
+function tarama(){
+  const ac=durum.ligAc??!ligSecim?.length,n=ligSecim?.length||0;
+  const ust=el('div',{class:'bar'},el('button',{class:'btn ikincil','aria-expanded':String(ac),onclick:()=>{durum.ligAc=!ac;ciz();}},n===Object.keys(V.lig).length?'Ligler: hepsi':`Ligler: ${n} seçili`),
+    el('span',{class:'ikili'},[['hafta','Haftalık'],['gun','Günlük']].map(([id,a])=>el('button',{'aria-pressed':String(gorunum===id),onclick:()=>{gorunum=id;sakla('gorunum',id);ciz();}},a))));
+  if(ac||!n)return el('div',{class:'wrap'},ust,ligSecici());
+  if(gorunum==='hafta')return el('div',{class:'wrap'},oneCikan(),ust,ligSira().map(x=>x[0]).filter(secili).map(ligHafta),
+    el('p',{class:'not'},'Her ligin sıradaki haftası açılır; oklarla önceki ve sonraki haftaya geçilir. Takımın karşısındaki sayı beklenen goldür. 1, 0 ve 2 için sitenin ihtimali, İddaa açtıysa yanında oranı yazar. Altta iki takımın toplamı; mavi ev sahibi, turuncu deplasman. Oynanmış maçta gerçekleşen sayılar yazar. Turuncu işaret, maçın Sistemim sayfasındaki bir sisteme uyduğunu gösterir.'));
+  const yak=V.m.filter(m=>bekliyor(m)&&Date.parse(m.t)>SIMDI()&&Date.parse(m.t)<Date.now()+14*864e5&&secili(m.l)),gunler=[...new Set(yak.map(m=>gunAd(m.t)))];if(!gunler.includes(durum.gun))durum.gun=gunler[0]||'';
+  const liste=yak.filter(m=>gunAd(m.t)===durum.gun).map(m=>({m,c:isaretler(macAl(m))}));
+  return el('div',{class:'wrap'},oneCikan(),ust,
+    el('div',{class:'bar'},el('select',{id:'gunSec','aria-label':'Gün',onchange:e=>{durum.gun=e.target.value;ciz();}},gunler.map(g=>el('option',{value:g,selected:g===durum.gun},g))),
+      el('span',{class:'muted'},`${liste.length} maç, ${liste.filter(x=>x.c.length).length} tanesi işaretli`)),
+    liste.length?el('div',{class:'gun'},liste.sort((x,y)=>y.c.length-x.c.length||(x.m.t<y.m.t?-1:1)).map(x=>macKart(x.m,true))):el('p',{class:'muted'},'Seçtiğin liglerde önümüzdeki iki haftada maç yok.'),
+    el('p',{class:'not'},'En çok işaret alan maç en üstte.'));
+}
+
+// ---- Takım ve hakem ----
+const ok=x=>{const y=Math.round((x-1)*100);return el('span',{class:y>0?'arti2':y<0?'eksi2':'muted'},y>0?`▲ %${y}`:y<0?`▼ %${-y}`:'aynı');};
+function hakemEtki(m){
+  const h=M.hakem[m.r],kat=k=>M.hakemKat(m.r,k),xs=h?.st.kart;
+  const tablo=k=>{const b=M.beklenen(m,k),T=M.L[m.l]?.st[k].T;if(!b||!T)return null;
+    const sat=(a,c,f,g,v)=>el('tr',{},el('td',{},a),el('td',{},f),el('td',{},g),el('td',{},f1(v/b.hakem)),h?el('td',{},el('b',{},f1(v)),' ',el('span',{class:'tek'},ok(b.hakem))):null);
+    const o=(t,y)=>f1(T[t][y]/T[t].n);
+    return [el('tr',{},el('th',{},SI[k].ad),el('th',{},'Takımın ortalaması'),el('th',{},'Rakibinin yaptırdığı'),el('th',{},'Beklenen'),h?el('th',{},'Bu hakemle'):null),
+      sat(el('span',{class:'tk'},ad(m.h)),0,o(m.h,'f'),o(m.a,'g'),b.ev),sat(el('span',{class:'tk d'},ad(m.a)),1,o(m.a,'f'),o(m.h,'g'),b.dep),sat('Toplam',2,'','',b.top)];};
+  const cumle=h&&xs?['kart','fa'].map(k=>{const x=h.st[k];if(!x)return null;const n=x.n+x.gn,o=((x.ort||0)*x.n+(x.gOrt||0)*x.gn)/n,y=Math.round((x.ham-1)*100);
+    return el('li',{},el('span',{},SI[k].ad),el('span',{},`${n} maçta ortalama ${f1(o)}. Aynı takımlardan beklenenin ${y===0?'aynısı':y>0?`%${y} üstünde`:`%${-y} altında`}; bu yüzden bu maçın beklentisi ${Math.round((kat(k)-1)*100)===0?'değişmedi':`${kat(k)>1?'yükseldi':'düştü'} (${yuzde(kat(k))})`}.`));}):null;
+  return el('div',{class:'panel'},el('h2',{},h?`Takımlar + hakem ${h.ad}`:'Kart ve faul: takım takım'),
+    h?el('ul',{class:'okuma'},cumle):el('p',{class:'muted',style:'margin:0'},m.r?`${m.r} için kayıtlı maç yok; ortalama bir hakem sayıldı.`:'Yukarıdan hakemi seçince bu sayılar hakeme göre yeniden hesaplanır.'),
+    el('div',{class:'kaydir'},el('table',{class:'dar'},tablo('kart'),tablo('fa'))),
+    el('p',{class:'not'},h?'Hakemin farkı olduğu gibi değil, küçültülerek eklenir: geçmişte bir hakemin farkının yalnız bir bölümü sonraki maçlarında sürdü. Maç sayısı arttıkça etkisi büyür.':'Beklenen, takımın kendi ortalaması ile rakibinin yaptırdığının birlikte hesabıdır.',derbiMi(m)?' Derbi olduğu için aralarındaki eski maçlar da içinde.':''));
+}
+
+// ---- Hakemler ----
+const HAKEM_NOT='Hakem hesabı bu sezonla geçen sezonun maçlarını birlikte kullanır. Ofsaytta hakemin etkisi çıkmadı; ofsayt ortalaması yalnız bilgidir.';
+const ligleri=h=>({...(h.glig||{}),...h.lig}),asilLig=h=>Object.entries(Object.keys(h.lig).length?h.lig:h.glig).sort((x,y)=>y[1]-x[1])[0][0];
+function hakemSayi(h){
+  const d=fn=>h.mac.map(fn).filter(x=>x!=null),say=fn=>ort(d(fn)),g=h.gek,gs=h.gst,c=[2.5,3.5,4.5,5.5,6.5],kart=d(x=>toplam(x,'kart')),b=(x,y)=>y?x/y:null;
+  const bu={n:h.n,kart:ort(kart),fa:say(x=>toplam(x,'fa')),of:say(x=>toplam(x,'of')),sari:say(x=>x.s[0][3]+x.s[1][3]),kir:say(x=>x.s[0][4]+x.s[1][4]),pen:say(x=>x.e?x.e.p:null),ev:say(x=>deger(x,0,'kart')),dep:say(x=>deger(x,1,'kart')),ust:c.map(v=>[kart.filter(q=>q>v).length,kart.length])};
+  const ge=g?{n:g[0],kart:b(gs.kart?.[1],gs.kart?.[0]),fa:b(gs.fa?.[1],gs.fa?.[0]),of:b(gs.of?.[1],gs.of?.[0]),sari:g[1]/g[0],kir:g[2]/g[0],pen:b(g[4],g[3]),ev:g[5]/g[0],dep:g[6]/g[0],ust:c.map((_,i)=>[g[7+i],g[0]])}:null;
+  return {bu,ge,c};
+}
+function hakemPanel(h,m){
+  const L0=m&&ligleri(h)[m.l]?m.l:asilLig(h),lg=k=>{const s=M.L[L0].st[k];return s.Lh+s.La;},{bu,ge,c}=hakemSayi(h),kf=x=>x?.kart?x.fa/x.kart:null;
+  const s2=f=>v=>v==null||isNaN(v)?'–':f(v),o1=s2(f1),o2=s2(f2),r=(a,f,k,l)=>el('tr',{},el('td',{},a),el('td',{},bu.n?el('b',{},f(typeof k==='function'?k(bu):bu[k])):'–'),el('td',{},ge?f(typeof k==='function'?k(ge):ge[k]):'–'),el('td',{class:'muted'},l??''));
+  const eski=m?h.mac.filter(x=>[x.h,x.a].some(t=>t===m.h||t===m.a)):[],G2=durum.hakemGecen===h.ad?ekAl('gecen.json'):undefined;
+  const gm=G2?G2.m.filter(x=>hakemAd({l:x[1],h:x[2],a:x[3],r:x[4]})===h.ad).map(x=>({t:x[0],h:x[2],a:x[3],gh:x[5],ga:x[6],s:x[7]==null?null:[0,1].map(y=>[x[11+y],x[13+y],null,x[7+y],0,x[15+y],x[9+y]])})).sort((x,y)=>x.t<y.t?1:-1):null;
+  return el('div',{class:'wrap'},el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},h.ad),el('span',{class:'muted'},Object.keys(ligleri(h)).map(l=>V.lig[l]).join(', '))),
+    h.mac.length?[el('h3',{},`Bu sezon maç maç kart (son ${Math.min(15,h.mac.length)})`),sutun([...h.mac].sort((x,y)=>x.t<y.t?1:-1).slice(0,15).reverse().map(x=>({v:toplam(x,'kart'),c:'top',ip:`${kisaTarih(x.t)} ${ad(x.h)} ${x.gh}-${x.ga} ${ad(x.a)}: ${tire(toplam(x,'kart'))} kart, ${tire(toplam(x,'fa'))} faul`,alt:[arma(x.h,16),arma(x.a,16)]})),{yaz:String,cizgi:[{v:lg('kart'),ad:`${V.lig[L0]} ortalaması`}]})]:null,
+    el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Maç başı'),el('th',{},'Bu sezon'),el('th',{},'Geçen sezon'),el('th',{},`${V.lig[L0]} ort.`)),
+      r('Yönettiği maç',v=>String(v??0),'n'),r('Kart',o1,'kart',f1(lg('kart'))),r('Faul',o1,'fa',f1(lg('fa'))),r('Ofsayt',o1,'of',f1(lg('of'))),r('Sarı kart',o1,'sari'),r('Kırmızı kart',o2,'kir'),r('Penaltı',o2,'pen'),r('Kaç faule bir kart',o1,kf,f1(lg('fa')/lg('kart'))),r('Ev sahibine kart',o1,'ev',f1(M.L[L0].st.kart.Lh)),r('Deplasmana kart',o1,'dep',f1(M.L[L0].st.kart.La)),
+      c.map((v,i)=>el('tr',{},el('td',{},`${cz(v)} kart üst`),[bu,ge].map(x=>el('td',{},x?.ust[i][1]?`${yz(x.ust[i][0]/x.ust[i][1])} (${x.ust[i].join('/')})`:'–')),el('td',{}))))),
+    el('p',{class:'not'},HAKEM_NOT)),
+   eski.length?el('div',{class:'panel'},el('h2',{},'Bu takımların onunla oynadığı maçlar'),eskiTablo(eski,true)):null,
+   h.mac.length?el('div',{class:'panel'},el('h2',{},'Bu sezon yönettiği maçlar'),eskiTablo(h.mac,true)):null,
+   ge?el('div',{class:'panel'},el('h2',{},'Geçen sezon yönettiği maçlar'),gm?eskiTablo(gm,true):G2===undefined?el('div',{},el('button',{class:'btn ikincil',onclick:()=>{durum.hakemGecen=h.ad;ciz();}},`${ge.n} maçı göster`)):yukleniyor(G2)):null);
+}
+function hakemBolum(m){const h=M.hakem[m.r];return el('div',{class:'wrap'},hakemEtki(m),h?hakemPanel(h,m):null);}
+function hakemler(){
+  const sec=M.hakem[durum.hakem];
+  if(sec)return el('div',{class:'wrap'},el('div',{},el('button',{class:'btn ikincil',onclick:()=>git('hakem')},'← Bütün hakemler')),hakemPanel(sec));
+  const ara=(durum.hakemAra||'').toLocaleLowerCase('tr'),iki=(h,k)=>{const x=h.st[k];return x?((x.ort||0)*x.n+(x.gOrt||0)*x.gn)/(x.n+x.gn):null;},mac=h=>h.n+(h.gek?.[0]||0);
+  const l=Object.values(M.hakem).filter(h=>(!durum.hakemLig||ligleri(h)[durum.hakemLig])&&(!ara||h.ad.toLocaleLowerCase('tr').includes(ara))).sort((x,y)=>(mac(y)>=5)-(mac(x)>=5)||(iki(y,'kart')||0)-(iki(x,'kart')||0));
+  return el('div',{class:'wrap'},el('div',{class:'bar'},el('select',{id:'hakemLig','aria-label':'Lig',onchange:e=>{durum.hakemLig=e.target.value;ciz();}},ligOpt(durum.hakemLig)),el('input',{id:'hakemAra',type:'search',placeholder:'Hakem ara','aria-label':'Hakem ara',value:durum.hakemAra||'',onchange:e=>{durum.hakemAra=e.target.value;ciz();}}),el('span',{class:'muted'},`${l.length} hakem`)),
+    el('div',{class:'panel'},el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Hakem'),el('th',{class:'gizle'},'Lig'),el('th',{},'Maç'),el('th',{},'Kart'),el('th',{},'Faul'),el('th',{class:'gizle'},'Ofsayt'),el('th',{},'Etkisi')),
+      l.map(h=>el('tr',{},el('td',{},el('button',{class:'btn ad',onclick:()=>git('hakem',encodeURIComponent(h.ad))},h.ad)),el('td',{class:'muted gizle'},Object.keys(ligleri(h)).map(x=>V.lig[x]).join(', ')),el('td',{},mac(h)),el('td',{},hucre(iki(h,'kart')||0,8,f1(iki(h,'kart')))),el('td',{},f1(iki(h,'fa'))),el('td',{class:'gizle'},f1(iki(h,'of'))),el('td',{class:'tek'},h.st.kart?ok(h.st.kart.carpan):'–'))))),
+      el('p',{class:'not'},'Bu sezon ve geçen sezon birlikte, maç başı toplam. En az 5 maçı olanlar kart ortalamasına göre üstte. Son sütun, hakemin bir maçın kart beklentisini ne kadar değiştirdiğidir. Hakeme dokununca iki sezonun dökümü ve maçları açılır.')));
+}
+function hakemKutu(m0){
+  const m=macAl(m0),grup=l=>ULKE[l]||+l,hep=Object.values(M.hakem).sort((x,y)=>x.ad.localeCompare(y.ad,'tr'));
+  const opt=h=>{const x=h.st.kart,n=h.n+(h.gek?.[0]||0);return el('option',{value:h.ad,selected:h.ad===m.r},`${h.ad} (${n} maç${x?`, ${f1(((x.ort||0)*x.n+(x.gOrt||0)*x.gn)/(x.n+x.gn))} kart`:''})`);};
+  const bizim=h=>Object.keys(ligleri(h)).some(l=>grup(l)===grup(m.l)),diger={};for(const h of hep)if(!bizim(h))(diger[asilLig(h)]??=[]).push(h);
+  return el('select',{id:'hakemSec','aria-label':'Maçın hakemi',onchange:e=>{if(e.target.value)hakemSecim[m.i]=e.target.value;else delete hakemSecim[m.i];hakemKaydet();ciz();}},
+    el('option',{value:''},m0.r?`Açıklanan: ${m0.r}`:'Hakem seç'),m.r&&!M.hakem[m.r]?el('option',{value:m.r,selected:true},`${m.r} (kayıtlı maçı yok)`):null,
+    el('optgroup',{label:V.lig[m.l]},hep.filter(bizim).map(opt)),Object.entries(diger).map(([l,x])=>el('optgroup',{label:V.lig[l]},x.map(opt))));
+}
+
+// ---- Kadro ve oyuncular ----
+const O_AD={su:'Şut',is:'İsabetli şut',of:'Ofsayt',fa:'Faul',kart:'Kart'},O_SON={su:1,is:2,of:3,fa:4,kart:5},O_CZ={su:[0.5,1.5,2.5],is:[0.5,1.5],of:[0.5,1.5],fa:[0.5,1.5,2.5],kart:[0.5]},MEVKI={G:'Kaleci',D:'Defans',M:'Orta saha',F:'Forvet'};
+const SUT_NOT='Oyuncu şutunda rakibe çarpıp engellenen şutlar yoktur; bazı istatistik kaynakları onları sayar, oradaki sayı daha yüksek olabilir.';
+let OK;const oyuncuHesap=O=>OK??=oyuncuKur(O);
+const oyStat=(id,f)=>el('select',{id,'aria-label':'İstatistik',onchange:e=>{durum.oyStat=e.target.value;ciz();}},Object.entries(O_AD).map(([k,a])=>el('option',{value:k,selected:k===durum.oyStat},a)));
+function dinlenme(tid,m){const z=Date.parse(m.t),l=[...V.m.filter(x=>(x.h===tid||x.a===tid)&&!x.x).map(x=>[Date.parse(x.t),V.lig[x.l]]),...(V.y?.[tid]||[]).map(([g,a])=>[Date.parse(g+'Z'),a])].sort((x,y)=>x[0]-y[0]);
+  return {once:l.filter(x=>x[0]<z-36e5).at(-1),sonra:l.find(x=>x[0]>z+36e5)};}
+function kadroBolum(m){
+  const O=ekAl('oyuncu.json');if(!O)return yukleniyor(O);const H=oyuncuHesap(O),K=V.k?.[m.i],k=durum.oyStat;
+  const gun=x=>Math.max(1,Math.round(x/864e5));
+  const takim=yan=>{const tid=yan?m.a:m.h,ek=(V.sk?.[m.i]||[]).filter(x=>x[0]===tid),yok=new Set(ek.filter(x=>!x[3]).map(x=>x[1]));
+    const ilk=K?.[yan],kisi=ilk?ilk.o.map(([id,a,p])=>[id,O[id]||[a,tid,p,0,0,0,0,0,0,0,0,0,0,0,0,[]]]):Object.entries(O).filter(([id,o])=>o[1]===tid&&!yok.has(+id)).sort((x,y)=>y[1][4]-x[1][4]||y[1][5]-x[1][5]).slice(0,14);
+    const diz={};for(const x of M.takimMac[tid]||[]){const d=x.e?.d?.[x.h===tid?0:1];if(d)diz[d]=(diz[d]||0)+1;}const dz=Object.entries(diz).sort((x,y)=>y[1]-x[1]);
+    const uc=(M.takimMac[tid]||[]).reduce((a,x)=>{const y=x.h===tid?0:1,d=x.e?.d?.[y],v=deger(x,1-y,'of');if(d&&v!=null)a[/^[35]/.test(d)?0:1].push(v);return a;},[[],[]]),dn=dinlenme(tid,m),z=Date.parse(m.t);
+    const sat=kisi.filter(([,o])=>o[2]!=='G'||k==='kart').map(([id,o])=>({id,o,mu:o[2]in MEVKI?H.beklenen(o,k,m,yan,M):null})).sort((x,y)=>(y.mu||0)-(x.mu||0));
+    return el('div',{class:'panel'},el('h2',{},el('span',{class:'tk'+(yan?' d':'')},ad(tid))),
+      el('div',{},ilk?el('span',{class:'rozet uyar'},`İlk 11 açıklandı${ilk.d?' · '+ilk.d:''}`):el('span',{class:'rozet'},'İlk 11 açıklanmadı: en çok başlayan oyuncular')),
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Oyuncu'),el('th',{},'Maç başı'),el('th',{},'Son maçlar'),O_CZ[k].map(c=>el('th',{},`${cz(c)} üst`))),
+        sat.map(({id,o,mu})=>el('tr',{},el('td',{},el('button',{class:'btn ad',onclick:()=>git('oyuncu',id)},o[0]),el('span',{class:'muted fark'},`${MEVKI[o[2]]||''} · ${o[4]}/${o[3]} ilk 11`)),el('td',{},o[3]?f1(OYUNCU_STAT[k](o)/o[3]):'–'),el('td',{},minik(o[15].slice(-6).map(x=>x[O_SON[k]]))),O_CZ[k].map(c=>{const p=mu&&olasilik(mu,1,c).ust;return el('td',{},mu?hucre(p,1,yz(p),yan?'dep':'ev'):'–');}))))),
+      ek.length?el('div',{},el('h3',{},'Oynamayacak ya da şüpheli'),el('ul',{class:'duz'},ek.map(x=>el('li',{},`${x[2]}${x[3]?' (şüpheli)':''}`,O[x[1]]?el('span',{class:'muted'},` · ${O[x[1]][4]} maça ilk 11'de başladı`):null)))):null,
+      el('div',{class:'num'},el('h3',{},'Diziliş'),dz.length?dz.slice(0,3).map(([d,n])=>`${d} (${n} maç)`).join(', '):'bilinmiyor',uc[0].length&&uc[1].length?`. Rakipleri üçlü savunmasına karşı maç başı ${f1(ort(uc[0]))}, dörtlüye karşı ${f1(ort(uc[1]))} kez ofsayta düştü.`:'.'),
+      el('div',{class:'num'},el('h3',{},'Dinlenme'),dn.once?`Son maçı ${gun(z-dn.once[0])} gün önce (${dn.once[1]})`:'Son maçı bilinmiyor',dn.sonra?`, sonraki ${gun(dn.sonra[0]-z)} gün sonra (${dn.sonra[1]}).`:'.'));};
+  return el('div',{class:'wrap'},el('div',{class:'bar'},el('span',{class:'muted'},'Oyuncu başına:'),oyStat('kadroStat')),el('div',{class:'iki'},takim(0),takim(1)),
+    el('p',{class:'not'},'Yüzde, oyuncu ilk 11\'de başlarsa o sayının üstüne çıkma ihtimalidir; rakibin yaptırdığı, kart ve faulde hakem içindedir. '+SUT_NOT+' İlk 11\'in, dizilişin ve dinlenme süresinin takım toplamlarına etkisi iki sezonda sınandı, sonraki maçları daha iyi tahmin ettirmedi; bu yüzden bilgi olarak duruyor, takım beklentisini değiştirmiyor.'));
+}
+function oyuncular(){
+  const O=ekAl('oyuncu.json');if(!O)return yukleniyor(O);const k=durum.oyStat,ligi=takimLig(V);
+  if(durum.oyuncu&&O[durum.oyuncu]){const o=O[durum.oyuncu],sonraki=V.m.find(m=>bekliyor(m)&&Date.parse(m.t)>SIMDI()&&(m.h===o[1]||m.a===o[1])),H=oyuncuHesap(O);
+    const sat=[['Şut',6,1],['İsabetli şut',7,2],['Ofsayt',8,3],['Yaptığı faul',9,4],['Aldığı faul',10],['Sarı kart',11],['Kırmızı kart',12],['Gol',13],...(o[2]==='G'?[['Kurtarış',14]]:[])];
+    return el('div',{class:'wrap'},el('div',{},el('button',{class:'btn ikincil',onclick:()=>git('oyuncu')},'← Bütün oyuncular')),
+      el('div',{class:'panel'},el('h2',{},o[0]),el('div',{class:'muted'},`${ad(o[1])} · ${MEVKI[o[2]]||''} · ${o[3]} maç, ${o[4]} ilk 11, ${o[5]} dakika`),
+        el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Bu sezon'),el('th',{},'Toplam'),el('th',{},'Maç başı'),el('th',{},'90 dakikada'),el('th',{},'Son maçlar')),sat.map(([a,i,s])=>el('tr',{},el('td',{},a),el('td',{},o[i]),el('td',{},f1(o[i]/o[3])),el('td',{},f1(o[i]/o[5]*90)),el('td',{},s?minik(o[15].map(x=>x[s])):''))))),
+        el('p',{class:'not'},SUT_NOT)),
+      sonraki?el('div',{class:'panel'},el('h2',{},`Sıradaki maçı: ${ad(sonraki.h)} – ${ad(sonraki.a)}`),el('div',{class:'muted'},`${gunAd(sonraki.t)} ${saat(sonraki.t)}. İlk 11'de başlarsa:`),
+        el('div',{class:'num'},Object.entries(O_AD).map(([q,a])=>{const mu=H.beklenen(o,q,macAl(sonraki),sonraki.h===o[1]?0:1,M);return mu==null?null:el('div',{},`${a}: `,O_CZ[q].map(c=>`${cz(c)} üst ${yz(olasilik(mu,1,c).ust)}`).join(' · '));})),
+        el('div',{},el('button',{class:'btn ikincil',onclick:()=>git('mac',sonraki.i,'kadro')},'Maçı aç'))):null);}
+  const ara=(durum.oyAra||'').toLocaleLowerCase('tr');
+  const l=Object.entries(O).filter(([,o])=>(!durum.oyLig||ligi[o[1]]==durum.oyLig)&&(ara?(o[0]+' '+ad(o[1])).toLocaleLowerCase('tr').includes(ara):o[5]>=450)).sort((x,y)=>OYUNCU_STAT[k](y[1])/y[1][3]-OYUNCU_STAT[k](x[1])/x[1][3]).slice(0,60);
+  return el('div',{class:'wrap'},el('div',{class:'bar'},el('select',{id:'oyLig','aria-label':'Lig',onchange:e=>{durum.oyLig=e.target.value;ciz();}},ligOpt(durum.oyLig)),oyStat('oyStat'),el('input',{id:'oyAra',type:'search',placeholder:'Oyuncu ya da takım ara','aria-label':'Oyuncu ya da takım ara',value:durum.oyAra||'',onchange:e=>{durum.oyAra=e.target.value;ciz();}})),
+    el('div',{class:'panel'},el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Oyuncu'),el('th',{},'Maç'),el('th',{},`Maç başı ${O_AD[k].toLocaleLowerCase('tr')}`),el('th',{},'Son maçlar')),
+      l.map(([id,o])=>el('tr',{},el('td',{},el('button',{class:'btn ad',onclick:()=>git('oyuncu',id)},o[0]),el('span',{class:'muted fark'},ad(o[1]))),el('td',{},o[3]),el('td',{},hucre(OYUNCU_STAT[k](o)/o[3],OYUNCU_STAT[k](l[0][1])/l[0][1][3]||1,f2(OYUNCU_STAT[k](o)/o[3]))),el('td',{},minik(o[15].map(x=>x[O_SON[k]]))))))),
+      el('p',{class:'not'},(ara?'':'En az 450 dakika oynayanlar, en yüksek 60 oyuncu. ')+SUT_NOT)));
+}
+// ---- Oynanmış maç ----
+function bitenMac(m){
+  const K=ekAl('karne.json'),k=K?.[m.i];
+  return el('div',{class:'wrap'},el('div',{class:'panel'},el('h2',{},'Beklenen ve olan'),m.s?el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Beklenen → olan'),el('th',{},el('span',{class:'tk'},ad(m.h))),el('th',{},el('span',{class:'tk d'},ad(m.a))),el('th',{},'Toplam')),
+      STAT.map(({k:s,ad:a})=>{const p=k?.p[s],h=(b,g)=>el('td',{},el('span',{class:'muted'},`${p?f1(b):'–'} → `),el('b',{},tire(g)));return el('tr',{},el('td',{},a),h(p?.[0],deger(m,0,s)),h(p?.[1],deger(m,1,s)),h(p?p[0]+p[1]:null,toplam(m,s)));}))):el('p',{class:'muted'},'Kaynak bu maçın istatistiğini vermemiş.'),
+    el('p',{class:'not'},!K?'Tahmin kaydı yükleniyor…':!k?'Bu maç için tahmin kaydı yok.':k.x?'Beklenen sayılar sonradan, yalnız o haftadan önceki maçlarla hesaplandı.':'Beklenen sayılar maçtan önce kaydedildi.')),
+    el('div',{class:'iki'},sonTablo(m.h),sonTablo(m.a)));
+}
+
+// ---- Karne ----
+const payi=(a,b)=>b?`${yz(a/b)} (${a}/${b})`:'–';
+function karne(){
+  const K=ekAl('karne.json');if(!K)return yukleniyor(K);const kt=durum.karTur,hepsi=Object.values(K),canli=hepsi.filter(k=>!k.x&&k.g).length;
+  const l=hepsi.filter(k=>k.g&&(kt==='canli'?!k.x:true)&&(!durum.karLig||k.l==durum.karLig)),kova={},st={};
+  for(const x of l)for(const {k} of STAT){const p=x.p[k],g=x.g[k];if(!p||!g||(durum.karStat&&durum.karStat!==k))continue;const s=(st[k]??={n:0,b:0,g:0,t:0,q:0,u:0});
+    for(const [mu,phi,v] of [[p[0],p[2],g[0]],[p[1],p[2],g[1]],[p[0]+p[1],p[3],g[0]+g[1]]])for(const d of [-.5,.5,1.5]){const c=Math.floor(mu)+d;if(c<0)continue;
+      const u=olasilik(mu,phi,c).ust,q=Math.max(u,1-u),t=(u>=.5)===(v>c),y=(kova[Math.min(9,Math.floor(q*10))]??=[0,0,0]);y[0]+=q;y[1]+=t;y[2]++;s.u++;s.q+=q;s.t+=t;}
+    s.n++;s.b+=p[0]+p[1];s.g+=g[0]+g[1];}
+  // Kapanış oranı kayıtlı maçlarda: sitenin ve oranın ihtimali sonuca ne kadar yakın (ortalama kare hata, küçük iyi)
+  const or={n:0,m:0,o:0};for(const x of l)for(const [s,[c,u,a]] of Object.entries(x.oi||{})){const [k,ks]=s.split('|'),p=x.p[k],g=x.g[k],mj=marj(u,a);if(!p||!g||!mj||c%1===0)continue;const top=ks==='top',mu=top?p[0]+p[1]:p[ks==='ev'?0:1],v=(top?g[0]+g[1]:g[ks==='ev'?0:1])>c?1:0;or.n++;or.m+=(olasilik(mu,p[top?3:2],c).ust-v)**2;or.o+=(mj.ust-v)**2;}
+  // Maç sonucu: sitenin ve İddaa'nın maçtan önceki ihtimali sonuca ne kadar yakın
+  const hata=(p,y)=>p.reduce((a,v,i)=>a+(v-(i===y))**2,0),ms=a=>{let n=0,w=0,o=0;for(const x of l){const g=x.g.gol;if(!x.w||!g||!x[a])continue;const y=g[0]>g[1]?0:g[0]===g[1]?1:2;n++;w+=hata(x.w,y);o+=hata(paysiz(x[a]).p,y);}return {n,w:w/n,o:o/n};};
+  const msYaz=(a,k)=>{const r=ms(a);return el('div',{class:'num'},r.n<50?`${k}: ${r.n} maç birikti, karşılaştırma 50 maçta açılır.`:`${k}, ${r.n} maç: sitenin ortalama hatası ${r.w.toFixed(3).replace('.',',')}, onların ${r.o.toFixed(3).replace('.',',')}. Küçük olan daha doğru.`);};
+  const sis=SISTEM.map(q=>{const v=[];for(const x of l)for(const [id,y] of x.u)if(id===q.id&&x.g[q.stat]){const g=x.g[q.stat];v.push(q.hedef==='top'?g[0]+g[1]:g[q.hedef==='takim'?y:1-y]);}return {q,v};});
+  return el('div',{class:'wrap'},el('div',{class:'bar'},el('span',{class:'ikili'},[['hepsi','Bütün sezon'],['canli','Maçtan önce kaydedilen']].map(([id,a])=>el('button',{'aria-pressed':String(kt===id),onclick:()=>{durum.karTur=id;ciz();}},a))),
+      el('select',{id:'karLig','aria-label':'Lig',onchange:e=>{durum.karLig=e.target.value;ciz();}},ligOpt(durum.karLig)),
+      el('select',{id:'karStat','aria-label':'İstatistik',onchange:e=>{durum.karStat=e.target.value;ciz();}},el('option',{value:''},'Bütün istatistikler'),STAT.map(s=>el('option',{value:s.k,selected:s.k===durum.karStat},s.ad)))),
+    el('p',{class:'not'},`Kayıt 15 Aralık 2026'da başladı: ${hepsi.filter(k=>!k.x).length} maçın tahmini önceden yazıldı, ${canli} tanesi bitti. Daha eski maçlar geriye dönük hesaplandı: her hafta yalnız önceki haftaların maçlarıyla. Hesabın ayarları bu sezona bakılarak seçildiği için asıl ölçü önceden kaydedilenlerdir.`),
+    !l.length?el('div',{class:'panel'},el('p',{class:'muted',style:'margin:0'},'Önceden kaydedilen maçlardan henüz biten yok. Sonuçlar maçlar oynandıkça kendiliğinden gelir.')):[
+    el('div',{class:'panel'},el('h2',{},'Site ne dedi, ne oldu?'),guvenilir(Object.values(kova).map(y=>({x:y[0]/y[2],y:y[1]/y[2],n:y[2]}))),el('p',{class:'not'},'Noktalar kesik çizginin üstündeyse sitenin yüzdeleri tutuyor demektir. Büyük nokta, daha çok tahmin.'),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Sitenin verdiği ihtimal'),el('th',{},'Ortalaması'),el('th',{},'Gerçekte tutan'),el('th',{},'Tahmin')),
+      Object.entries(kova).map(([i,y])=>el('tr',{},el('td',{},`%${i*10} – %${i*10+10}`),el('td',{},yz(y[0]/y[2])),el('td',{},el('b',{},yz(y[1]/y[2]))),el('td',{class:'muted'},y[2].toLocaleString('tr-TR')))))),
+      el('p',{class:'not'},'"Ortalaması" ile "Gerçekte tutan" birbirine yakınsa sitenin yüzdelerine güvenilebilir. Her maçta takım takım ve toplamda üçer çizgi sayılır.')),
+    el('div',{class:'panel'},el('h2',{},'İstatistik istatistik'),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},''),el('th',{},'Beklenen'),el('th',{},'Olan'),el('th',{},'Dediği'),el('th',{},'Tutan')),STAT.filter(s=>st[s.k]).map(s=>{const x=st[s.k];return el('tr',{},el('td',{},s.ad),el('td',{},f1(x.b/x.n)),el('td',{},f1(x.g/x.n)),el('td',{},hucre(x.q/x.u,1,yz(x.q/x.u))),el('td',{},hucre(x.t/x.u,1,yz(x.t/x.u))));}))),el('p',{class:'not'},`${l.length} maç. Beklenen ve olan, maç başı toplamdır.`)),
+    el('div',{class:'panel'},el('h2',{},'Sistemlerin sonucu'),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Sistem'),el('th',{},'Çizgi'),el('th',{},'Üst biten')),sis.flatMap(({q,v})=>q.cizgi.map((c,i)=>el('tr',{},el('td',{},i?'':q.ad),el('td',{},cz(c)),el('td',{},payi(v.filter(z=>z>c).length,v.length))))))),el('p',{class:'not'},'Başlangıç eşikleriyle. Oran içinde değildir: yüksek tutma oranı kazanç demek değildir.')),
+    el('div',{class:'panel'},el('h2',{},'Oranlardan iyi mi?'),el('h3',{},'Maç sonucu'),msYaz('wi','İddaa'),el('h3',{},'Üst ve alt seçenekleri'),or.n<100?el('p',{class:'muted',style:'margin:0'},`Maç başlamadan önceki son oranlar kaydediliyor. Karşılaştırma 100 seçenek bitince açılır; şu an ${or.n}.`):el('div',{class:'num'},`${or.n} seçenekte ortalama hata: site ${(or.m/or.n).toFixed(4).replace('.',',')}, bahis oranları ${(or.o/or.n).toFixed(4).replace('.',',')}. Küçük olan daha doğru.`,or.o<=or.m?' Şu an oranlar daha doğru: sitenin "artı" gösterdiği seçenekler uzun vadede kazanç getirmeyebilir.':''))]);
+}
+
+
+// ---- Kuponlarım: yalnız bu cihazda durur ----
+// arsiv: Kupon Arşivi'nden gelen kuponların aslı. Her açılışta maçlarla yeniden eşleştirilir; "kuponlar"da yalnız burada eklenenler saklanır.
+// Kuponlar bu cihazda şifreli durur (AES-GCM, anahtar şifreden PBKDF2 ile). Şifre girilmeden okunamaz; açık anahtar yalnız bu sekme oturumunda tutulur.
+let arsiv=null,arsivOz=null,kuponlar=[],kasaAnahtar=null;
+const KASA='kuponKasa',b64=u=>{const b=new Uint8Array(u);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t);},b64c=t=>Uint8Array.from(atob(t),x=>x.charCodeAt(0));
+const kasa=()=>saklanan(KASA,null),acikVeri=()=>({arsiv:saklanan('arsiv',null),kuponlar:saklanan('kuponlar',[])});
+async function anahtarYap(sifre,tuz){const h=await crypto.subtle.importKey('raw',new TextEncoder().encode(sifre),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:tuz,iterations:310000,hash:'SHA-256'},h,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);}
+let yazSirasi=Promise.resolve();
+const kasaYaz=()=>{if(!kasaAnahtar)return yazSirasi;const icerik={arsiv,kuponlar:arsiv?kuponlar.filter(b=>!String(b.id).startsWith('a')):kuponlar},k=kasa(),a=kasaAnahtar;
+  return yazSirasi=yazSirasi.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),v=await crypto.subtle.encrypt({name:'AES-GCM',iv},a,new TextEncoder().encode(JSON.stringify(icerik)));
+    sakla(KASA,{tuz:k.tuz,iv:b64(iv),v:b64(v)});localStorage.removeItem('arsiv');localStorage.removeItem('kuponlar');});};
+const kuponKaydet=kasaYaz;
+async function kasaAc(sifre,yeni){let k=kasa();
+  if(yeni){const tuz=crypto.getRandomValues(new Uint8Array(16));k={tuz:b64(tuz)};sakla(KASA,k);kasaAnahtar=await anahtarYap(sifre,tuz);({arsiv,kuponlar}=acikVeri());await kasaYaz();}
+  else{const a=await anahtarYap(sifre,b64c(k.tuz));const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64c(k.iv)},a,b64c(k.v))));kasaAnahtar=a;arsiv=d.arsiv;kuponlar=d.kuponlar||[];}
+  sessionStorage.setItem('kasaAnahtar',b64(await crypto.subtle.exportKey('raw',kasaAnahtar)));analizHafiza=null;arsivKur();}
+function kasaKilitle(){kasaAnahtar=null;arsiv=null;arsivOz=null;kuponlar=[];analizHafiza=null;sessionStorage.removeItem('kasaAnahtar');}
+// Sayfa yenilenince aynı sekmede kilit açık kalır
+async function kasaOturum(){const r=sessionStorage.getItem('kasaAnahtar'),k=kasa();if(!r||!k?.v)return;
+  try{const a=await crypto.subtle.importKey('raw',b64c(r),'AES-GCM',true,['encrypt','decrypt']);const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64c(k.iv)},a,b64c(k.v))));
+    kasaAnahtar=a;arsiv=d.arsiv;kuponlar=d.kuponlar||[];analizHafiza=null;arsivKur();ciz();}catch{sessionStorage.removeItem('kasaAnahtar');}}
+function kilitEkrani(){const yeni=!kasa()?.v;
+  const gonder=async e=>{e.preventDefault();const s1=$('#kasaS1').value,s2=yeni?$('#kasaS2').value:s1;
+    if(s1.length<4){durum.kasaMesaj='Şifre en az 4 karakter olmalı.';ciz();return;}if(s1!==s2){durum.kasaMesaj='İki şifre aynı değil.';ciz();return;}
+    try{await kasaAc(s1,yeni);durum.kasaMesaj='';}catch{durum.kasaMesaj='Şifre yanlış.';}ciz();};
+  const unuttum=()=>{if(confirm('Şifre sıfırlanırsa bu cihazdaki kuponlar silinir. Kupon Arşivi\'nden tekrar aktarabilirsin. Sıfırlansın mı?')){localStorage.removeItem(KASA);localStorage.removeItem('arsiv');localStorage.removeItem('kuponlar');kasaKilitle();durum.kasaMesaj='Sıfırlandı. Yeni şifre belirle.';ciz();}};
+  return el('div',{class:'wrap dar2'},el('form',{class:'panel',onsubmit:gonder},el('h2',{},yeni?'Kuponlarım için şifre belirle':'Kuponlarım kilitli'),
+    el('p',{class:'muted',style:'margin:0'},yeni?'Kuponların bu cihazda şifreli saklanır; şifreyi bilmeyen bu sekmeyi açamaz ve kuponları okuyamaz. Şifreyi unutursan kuponları Kupon Arşivi\'nden yeniden aktarman gerekir.':'Açmak için şifreni yaz.'),
+    el('input',{id:'kasaS1',type:'password',autocomplete:yeni?'new-password':'current-password','aria-label':'Şifre',placeholder:'Şifre'}),
+    yeni?el('input',{id:'kasaS2',type:'password',autocomplete:'new-password','aria-label':'Şifre tekrar',placeholder:'Şifre (tekrar)'}):null,
+    durum.kasaMesaj?el('p',{class:'num',role:'status',style:'margin:0'},durum.kasaMesaj):null,
+    el('div',{class:'bar'},el('button',{class:'btn',type:'submit'},yeni?'Şifreyi kaydet':'Aç'),yeni?null:el('button',{class:'btn ikincil',type:'button',onclick:unuttum},'Şifremi unuttum'))));}
+function arsivKur(){if(!arsiv)return;arsivOz=arsivOku(arsiv,V);kuponlar=[...kuponlar.filter(b=>!String(b.id).startsWith('a')),...arsivOz.l];}
+function arsivAl(d){arsiv=d.map(({id,date,result,cashCents,netCents,odds,selections})=>({id,date,result,cashCents,netCents,odds,selections:selections.map(({event,selection,market})=>({event,selection,market}))}));
+  arsivKur();sakla('arsiv',arsiv);kuponKaydet();const n=arsivOz.kombi.filter(x=>x.ayak.length).length;
+  durum.kupMesaj=`${arsiv.length.toLocaleString('tr-TR')} kuponun hepsi alındı ve aşağıda. Sitenin hesapladığı türde olup maçı sitede bulunanlarda sitenin maçtan önceki görüşü de var.`;}
+async function paketAl(y){try{arsivAl(await paketAc(y));}catch{durum.kupMesaj='Kopyalanmış kupon bulunamadı. Önce Kupon Arşivi\'nde "Bahis Analiz\'e aktar" düğmesine bas.';}}
+const para=x=>`${Math.round(x)<0?'−':''}${Math.abs(Math.round(x)).toLocaleString('tr-TR')} TL`;
+// Seçenek, maçın uyduğu bir sistemin hedefi mi? u: [[sistem, yön]]
+const sistemBul=(u,k,kapsam,yon)=>yon==='ust'?(u||[]).find(([id,y])=>{const st=SISTEM.find(s=>s.id===id);return st.stat===k&&kapsam===(st.hedef==='top'?'top':(st.hedef==='takim')===(y===0)?'ev':'dep');})?.[0]||'':'';
+function kuponSonuc(b){ // 1 tuttu, 0 yattı, -1 iade, null bekliyor
+  if(b.net!=null)return b.net>0?1:b.net<0?0:-1;const m=V.m.find(x=>x.i===b.mac);if(!m||m.gh==null)return null;
+  const v=b.kapsam==='top'?toplam(m,b.k):deger(m,b.kapsam==='ev'?0:1,b.k);if(v==null)return null;return v===b.cz?-1:(v>b.cz)===(b.yon==='ust')?1:0;}
+const kuponNet=b=>{if(b.net!=null)return b.net;const s=kuponSonuc(b);return s===1?b.tutar*(b.oran-1):s===0?-b.tutar:0;};
+// Bu tarihten sonra oynanan kuponlar ve bu sitede "Bunu oynadım" denenler "siteyle" sayılır
+const SITE_BAS='2026-12-16';
+let analizHafiza=null;
+// Bütün kuponlar tek listede: Kupon Arşivi'nden gelenler ve bu sitede eklenenler (arşivde de varsa iki kez sayılmaz)
+function tumKuponlar(K){
+  if(!analizHafiza||analizHafiza.arsiv!==arsiv||analizHafiza.K!==K)analizHafiza={arsiv,K,l:arsiv?kuponAnaliz(arsiv,V,K):[]};
+  const A=analizHafiza.l,ayni=(x,y)=>x&&y&&x.mac===y.mac&&x.k===y.k&&x.kapsam===y.kapsam&&x.cz===y.cz&&x.yon===y.yon;
+  const yerel=kuponlar.filter(b=>!String(b.id).startsWith('a')&&!A.some(c=>c.n===1&&ayni(c.ayak[0].b,b))).map(b=>{const m=V.m.find(x=>x.i===b.mac),p=siteIhtimal(K,b),s=kuponSonuc(b);
+    return {id:b.id,yerel:1,t:String(b.t).slice(0,10),n:1,ayak:[{ad:m?`${ad(m.h)} – ${ad(m.a)} · ${SI[b.k].ad} ${b.kapsam==='top'?'toplam':ad(b.kapsam==='ev'?m.h:m.a)} ${cz(b.cz)} ${b.yon==='ust'?'üst':'alt'}`:'Maç',tur:SI[b.k].ad,lig:m?.l,b,p}],
+      sonuc:s,oran:+b.oran,tutar:+b.tutar,net:s==null?0:kuponNet(b),tur:SI[b.k].ad,lig:m?.l??null,p,ham:b};});
+  return [...A,...yerel].map(c=>({...c,site:c.yerel||c.t>=SITE_BAS}));
+}
+const paraK=x=>{const a=Math.abs(x),z=x<0?'−':'';return a>=1e6?`${z}${(a/1e6).toFixed(1).replace('.',',')} Mn`:a>=1e4?`${z}${Math.round(a/1e3)} B`:para(x);}; // dar çubuk içinde kısa yazım
+const getiri=(net,yat)=>yat?`${net<0?'−':'+'}%${Math.abs(net/yat*100).toFixed(1).replace('.',',')}`:'–';
+function ozetTop(l){const b=l.filter(x=>x.sonuc!=null),s=b.filter(x=>x.sonuc>=0),yat=b.reduce((a,x)=>a+x.tutar,0),net=b.reduce((a,x)=>a+x.net,0);return {n:b.length,bek:l.length-b.length,tut:s.length?s.filter(x=>x.sonuc===1).length/s.length:null,yat,net};}
+const kutular=o=>el('div',{class:'buyuk'},[['Biten kupon',o.n.toLocaleString('tr-TR')],['Tutan',o.tut==null?'–':yz(o.tut)],['Yatırılan',para(o.yat)],['Kâr / zarar',para(o.net),o.net<0?'eksi':'arti'],['Getiri',getiri(o.net,o.yat),o.net<0?'eksi':'arti']].map(([a,b,c])=>el('div',{class:'kutu'},el('h3',{},a),el('b',{class:c},b))));
+// Gruplara göre tablo: her satırda kâr/zarar çubuğu (sağa kâr, sola zarar)
+function grupTablo(l,anahtar,adi,bas){const g={};for(const x of l)if(x.sonuc!=null)(g[anahtar(x)]??=[]).push(x);
+  const sat=Object.entries(g).map(([k,v])=>({k,...ozetTop(v)})).sort((x,y)=>y.n-x.n),en=Math.max(1,...sat.map(s=>Math.abs(s.net)));
+  return el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},bas),el('th',{},'Kupon'),el('th',{},'Tutan'),el('th',{class:'gizle'},'Yatırılan'),el('th',{},'Kâr / zarar'),el('th',{},'Getiri')),
+    sat.map(s=>el('tr',{},el('td',{},adi(s.k)),el('td',{},s.n),el('td',{},s.tut==null?'–':yz(s.tut)),el('td',{class:'gizle'},para(s.yat)),el('td',{'data-ip':para(s.net)},artiEksi(s.net,en,paraK(s.net))),el('td',{class:s.net<0?'eksi':'arti'},getiri(s.net,s.yat))))));}
+const ORAN_KOVA=[[1,1.5],[1.5,2],[2,3],[3,5],[5,1e9]],kovaAd=([a,b])=>b>1e8?`${f2(a)} ve üstü`:`${f2(a)} – ${f2(b-.01)}`;
+function kuponlarim(){
+  if(!kasaAnahtar)return kilitEkrani();
+  const K=ekAl('karne.json')||undefined,T=tumKuponlar(K),once=T.filter(x=>!x.site),ile=T.filter(x=>x.site),hep=ozetTop(T);
+  const yukle=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.every(c=>c.date&&Array.isArray(c.selections)))throw 0;arsivAl(d);}catch{durum.kupMesaj='Dosya okunamadı. Kupon Arşivi dosyası (kuponlar.json) olmalı.';}ciz();};
+  const yapistir=()=>{const y=$('#kupKod').value;if(y.trim())paketAl(y).then(ciz);};
+  const panodan=async()=>{let y;try{y=await navigator.clipboard.readText();}catch{durum.kupElle=1;durum.kupMesaj='Tarayıcı panoyu okumaya izin vermedi. Aşağıdaki kutuya yapıştırıp "Al" de.';ciz();return;}await paketAl(y);ciz();};
+  const giris=el('div',{class:'panel'},el('h2',{},'Kuponlarım'),
+    el('p',{class:'muted',style:'margin:0'},'Kuponların asıl yeri Kupon Arşivi\'dir. Orada "Bahis Analiz\'e aktar"a bas, sonra burada "Kuponları al"a bas. Yeni kupon girdikçe bunu tekrarla. Kuponlar yalnız bu cihazda, şifreli durur; internete gönderilmez. İşin bitince "Kilitle"ye bas; tarayıcı sekmesini kapatınca da kilitlenir.'),
+    el('div',{class:'bar'},el('button',{class:'btn',id:'kupAl',onclick:panodan},'Kuponları al'),el('button',{class:'btn ikincil',onclick:()=>{kasaKilitle();ciz();}},'Kilitle'),el('a',{class:'btn ikincil',href:'https://claude.ai/artifact/PXszf8pizDY3nUphsgx1D5',target:'_blank',rel:'noopener',style:'text-decoration:none'},'Kupon Arşivi\'ni aç')),
+    durum.kupMesaj?el('p',{class:'num',role:'status',style:'margin:0'},durum.kupMesaj):null,
+    el('details',{open:durum.kupElle?'':null},el('summary',{class:'muted',style:'cursor:pointer'},'Düğme çalışmazsa'),
+      el('div',{class:'wrap dar2',style:'margin-top:8px'},el('div',{class:'bar'},el('input',{id:'kupKod','aria-label':'Kopyalanan kod',placeholder:'Buraya yapıştır'}),el('button',{class:'btn ikincil',onclick:yapistir},'Al')),
+      el('label',{class:'bar'},el('span',{},'Kupon Arşivi dosyası:'),el('input',{type:'file',id:'kupDosya',accept:'.json,application/json',onchange:yukle})))));
+  if(!T.length)return el('div',{class:'wrap'},giris);
+  // Birikimli kâr/zarar, kupon tarihine göre
+  const sira=T.filter(x=>x.sonuc!=null).sort((x,y)=>x.t<y.t?-1:x.t>y.t?1:0);let t=0;const cz2=[[0,0],...sira.map((x,i)=>[i+1,t+=x.net])];
+  // Sitenin maçtan önceki görüşü: kuponun bütün seçimleri sitenin hesapladığı türdeyse
+  const gor=T.filter(x=>x.p!=null&&x.sonuc!=null&&x.sonuc>=0&&x.oran>1),kume=k=>gor.filter(x=>{const f=x.p-1/x.oran;return k==='d'?f>=.03:k==='k'?f<=-.03:Math.abs(f)<.03;});
+  const kumeKutu=(k,bas,ac)=>{const l=kume(k),o=ozetTop(l);return el('div',{class:'kutu'},el('h3',{},bas),el('p',{class:'muted',style:'margin:2px 0 8px;font-size:12.5px'},ac),
+    l.length?[el('b',{class:o.net<0?'eksi':'arti'},getiri(o.net,o.yat)),el('div',{class:'muted',style:'font-size:12.5px;margin-top:4px'},`${l.length} kupon · tuttu ${yz(o.tut)} · site ${yz(l.reduce((a,x)=>a+x.p,0)/l.length)} demişti · oran ${yz(l.reduce((a,x)=>a+1/x.oran,0)/l.length)}`)]:el('b',{},'–'));};
+  const sis=T.filter(x=>x.n===1&&x.ayak[0].b&&x.sonuc!=null).map(x=>({...x,sis:x.ham?.sis??(K?sistemBul(K[x.ayak[0].b.mac]?.u,x.ayak[0].b.k,x.ayak[0].b.kapsam,x.ayak[0].b.yon):'')}));
+  // Kombinelerin içindeki seçimler: maç verisinden tek tek tuttu mu
+  const kg={};for(const c of T)if(c.n>1)for(const a of c.ayak)if(a.b){const s=kuponSonuc(a.b);if(s===0||s===1){const g=(kg[a.tur]??=[0,0]);g[0]++;g[1]+=s;}}
+  const kom=T.filter(c=>c.n>1&&c.ayak.every(a=>a.b)).map(c=>c.ayak.map(a=>kuponSonuc(a.b))).filter(l=>l.every(s=>s===0||s===1)),tek=kom.filter(l=>l.filter(s=>!s).length===1).length;
+  const son=[...T].sort((x,y)=>x.t<y.t?1:x.t>y.t?-1:0).slice(0,40);
+  return el('div',{class:'wrap'},giris,
+    el('div',{class:'panel'},el('h2',{},`Bütün kuponların (${T.length.toLocaleString('tr-TR')})`),kutular(hep),
+      cz2.length>2?cizgi([{ad:'Toplam kâr / zarar',c:'top',l:cz2}],{yaz:para,sifir:true,ipX:x=>x?`${x}. kupon (${sira[x-1].t.split('-').reverse().join('.')})`:'Başlangıç'}):null,
+      el('p',{class:'not'},`Kuponlar tarih sırasıyla; çizgi her kupondan sonraki toplam kâr ya da zarardır.${hep.bek?` ${hep.bek} kupon iade ya da sonuçsuz, hesaba girmedi.`:''}`)),
+    el('div',{class:'panel'},el('h2',{},'Siteden önce, siteyle'),
+      el('div',{class:'iki'},[['Siteden önce',once,`${SITE_BAS.split('-').reverse().join('.')} öncesi`],['Siteyle',ile,`${SITE_BAS.split('-').reverse().join('.')} ve sonrası, bir de burada "Bunu oynadım" dediklerin`]].map(([a,l,ac])=>{const o=ozetTop(l);
+        return el('div',{class:'kutu'},el('h3',{},a),el('p',{class:'muted',style:'margin:2px 0 8px;font-size:12.5px'},ac),o.n?[el('b',{class:o.net<0?'eksi':'arti'},getiri(o.net,o.yat)),el('div',{class:'muted',style:'font-size:12.5px;margin-top:4px'},`${o.n} kupon · tuttu ${o.tut==null?'–':yz(o.tut)} · ${para(o.net)}`)]:el('b',{},o.bek?`${o.bek} kupon bekliyor`:'Henüz kupon yok'));})),
+      el('p',{class:'not'},'Getiri: yatırılan her 100 liradan kâr ya da zarar. İki taraf karşılaştırılabilir olsun diye para değil yüzde yazılır. Siteyle oynanan kupon birkaç yüzü bulmadan fark şanstan ayrılamaz.')),
+    gor.length?el('div',{class:'panel'},el('h2',{},'Site bu kuponlara ne derdi?'),
+      el('p',{style:'margin:0'},`Sitenin hesapladığı türdeki ${gor.length} kuponda, sitenin maçtan önceki ihtimali kuponun oranıyla karşılaştırıldı.`),
+      el('div',{class:'buyuk'},kumeKutu('d','Site destekliyordu','Sitenin ihtimali oranınkinden yüksek'),kumeKutu('y','Aynı görüş','Fark 3 puandan az'),kumeKutu('k','Site karşıydı','Sitenin ihtimali oranınkinden düşük')),
+      el('p',{class:'not'},'Örnek: oran 2,00 ise oran %50 der. Site o seçenek için %60 diyorsa "destekliyordu" sayılır. Getirisi yüksek olan grup, o kuponlarda kimin haklı çıktığını gösterir. Sayılar az olduğu için kesin hüküm değildir; kupon biriktikçe netleşir.')):null,
+    el('div',{class:'panel'},el('h2',{},'Bahis türüne göre'),grupTablo(T,x=>x.tur,a=>a,'Tür'),
+      el('p',{class:'not'},'Kombine: birden çok seçimli kupon. Kart puanı, oyuncu bahsi, kale vuruşu, taç gibi türleri site hesaplamıyor; sonuçları arşivden gelir.')),
+    el('div',{class:'panel'},el('h2',{},'Lige göre'),grupTablo(T,x=>x.lig==null?'yok':x.lig==='k'?'k':x.lig,a=>a==='yok'?'Sitede olmayan maç':a==='k'?'Birden çok lig':V.lig[a]||a,'Lig'),
+      el('p',{class:'not'},'"Sitede olmayan maç": milli maçlar, Avrupa kupaları, Brezilya, Avustralya gibi sitenin takip etmediği maçlar ve basketbol.')),
+    el('div',{class:'panel'},el('h2',{},'Oran aralığına göre'),(()=>{const sat=ORAN_KOVA.map(k=>{const l=T.filter(x=>x.sonuc!=null&&x.sonuc>=0&&x.oran>=k[0]&&x.oran<k[1]);return {k,l,o:ozetTop(l),bek:l.length?l.reduce((a,x)=>a+1/x.oran,0)/l.length:0};}).filter(s=>s.l.length);
+      return el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Oran'),el('th',{},'Kupon'),el('th',{},'Tuttu'),el('th',{},'Oranın beklediği'),el('th',{},'Getiri')),
+        sat.map(s=>el('tr',{},el('td',{},kovaAd(s.k)),el('td',{},s.l.length),el('td',{},hucre(s.o.tut,1,yz(s.o.tut))),el('td',{},hucre(s.bek,1,yz(s.bek),'idd')),el('td',{class:s.o.net<0?'eksi':'arti'},getiri(s.o.net,s.o.yat))))));})(),
+      el('p',{class:'not'},'"Tuttu" oranın beklediğinden yüksekse o aralıkta oranları yenmişsin demektir.')),
+    sis.length?el('div',{class:'panel'},el('h2',{},'Sistemlere uyan tekli bahisler'),grupTablo(sis,x=>x.sis,a=>a?SISTEM.find(s=>s.id===a).ad:'Hiçbir sisteme uymuyor','Sistem'),
+      el('p',{class:'not'},'Maç o gün "Sistemim"deki bir kurala uyuyorsa ve bahis o kuralın baktığı üst seçeneğiyse o sisteme yazılır.')):null,
+    Object.keys(kg).length?el('div',{class:'panel'},el('h2',{},'Kombinelerin içindeki seçimler'),
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Tür'),el('th',{},'Seçim'),el('th',{},'Tek başına tuttu')),Object.entries(kg).sort((x,y)=>y[1][0]-x[1][0]).map(([a,[n,t]])=>el('tr',{},el('td',{},a),el('td',{},n),el('td',{},hucre(t/n,1,yz(t/n))))))),
+      kom.length?el('p',{style:'margin:0'},`Bütün seçimleri sitede bulunan ${kom.length} kombinenin ${kom.filter(l=>l.every(s=>s)).length} tanesi tuttu, ${tek} tanesi tek seçim yüzünden yattı.`):null,
+      el('p',{class:'not'},'Kombinede para tek tek seçimlere bölünemez; bu yüzden yalnız tutup tutmadığı sayılır.')):null,
+    el('div',{class:'panel'},el('h2',{},'Son kuponlar'),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Kupon'),el('th',{},'Oran'),el('th',{class:'gizle'},'Tutar'),el('th',{},'Sonuç'),el('th',{},'')),
+      son.map(c=>el('tr',{},el('td',{},el('span',{class:'muted',style:'font-size:12px'},`${c.t.split('-').reverse().join('.')} · ${c.tur}${c.site?' · siteyle':''}`),c.ayak.map(a=>el('div',{style:'font-size:13px'},a.ad))),el('td',{},f2(c.oran)),el('td',{class:'gizle'},para(c.tutar)),
+        el('td',{},c.sonuc==null?'bekliyor':c.sonuc===-1?'iade':el('span',{class:c.sonuc?'arti':'eksi'},para(c.net))),
+        el('td',{},c.yerel?el('button',{class:'btn sil','aria-label':'Bahsi sil',onclick:()=>{if(confirm('Bu bahis silinsin mi?')){kuponlar=kuponlar.filter(x=>x!==c.ham);kuponKaydet();ciz();}}},'×'):null))))),
+      el('p',{class:'not'},'Silme düğmesi yalnız bu sitede eklediğin bahislerde var; arşivden gelenler Kupon Arşivi\'nde düzeltilir.')));
+}
+function oynadim(m,sec){ // Oranlar bölümündeki seçenekten bahis kaydı
+  const a=sec.ac,en=y=>Math.max(0,...sec.oran.map(q=>(y==='alt'?q.a:q.u)||0))||'';
+  if(!a)return el('div',{},el('button',{class:'btn ikincil',onclick:()=>{sec.ac={yon:'ust',oran:en('ust'),tutar:''};ciz();}},'Bunu oynadım'));
+  const id=`oy${m.i}${sec.k}${sec.kapsam}${sec.cizgi}`;
+  return el('div',{class:'bar kutu'},el('select',{id:id+'y','aria-label':'Üst ya da alt',onchange:e=>{a.yon=e.target.value;a.oran=en(a.yon);ciz();}},[['ust','Üst'],['alt','Alt']].map(([v,t])=>el('option',{value:v,selected:v===a.yon},`${t} ${cz(sec.cizgi)}`))),
+    el('label',{},'Oran ',el('input',{class:'kisa',id:id+'o',type:'number',step:'0.01',min:'1',value:a.oran,onchange:e=>{a.oran=+e.target.value;}})),el('label',{},'Tutar ',el('input',{class:'site',id:id+'t',type:'number',min:'0',value:a.tutar,onchange:e=>{a.tutar=+e.target.value;}})),
+    el('button',{class:'btn',onclick:()=>{if(!kasaAnahtar){alert('Önce Kuponlarım sekmesinde kilidi aç.');return;}if(!(a.oran>1)||!(a.tutar>0)){alert('Oranı ve tutarı yaz.');return;}const u=(uygunluk(m)||[]).filter(x=>x.tamam).map(x=>[x.st.id,x.yon]);
+      kuponlar.push({id:Date.now(),mac:m.i,k:sec.k,kapsam:sec.kapsam,cz:+sec.cizgi,yon:a.yon,oran:+a.oran,tutar:+a.tutar,t:new Date().toISOString(),sis:sistemBul(u,sec.k,sec.kapsam,a.yon)});kuponKaydet();delete sec.ac;kaydet();durum.kupMesaj='Bahis eklendi.';git('kupon');}},'Kaydet'),
+    el('button',{class:'btn sil',onclick:()=>{delete sec.ac;ciz();}},'Vazgeç'));
+}
+function dahaSayfa(){return el('div',{class:'gun'},[['karne','Karne','Sitenin dedikleri tuttu mu?'],['kupon','Kuponlarım','Oynadıkların ve hangi sistemden geldiği'],['sistem','Sistemim','Dört bahis sistemi ve eşikleri'],['ligler','Ligler','Takımların ortalamaları, lig lig'],['veri','Veri durumu','Ne zaman güncellendi, eksik var mı, şimdi güncelle']].map(([id,a,b])=>el('button',{class:'mac',onclick:()=>git(id)},el('span',{class:'ad'},a),el('span',{class:'muted'},b))));}
+// Sitede ligi olmayan ülkelerin derbileri
+// ---- Veri durumu: ne zaman güncellendi, eksik var mı, elle güncelleme ----
+const GUNCELLE_ADRES='https://github.com/esadclay01-bit/bahis-analiz/actions/workflows/guncelle.yml';
+const yas=t=>t?(Date.now()-Date.parse(t))/36e5:Infinity; // saat
+const once=t=>{const s=yas(t);return !isFinite(s)?'bilinmiyor':s<1?`${Math.max(1,Math.round(s*60))} dakika önce`:s<48?`${Math.round(s)} saat önce`:`${Math.round(s/24)} gün önce`;};
+const tazelik=()=>{const s=yas(V.g);return s>24?'cok':s>9?'eski':'';};
+function veriUyari(){const t=tazelik();if(!t)return null;
+  return el('div',{class:'uyari'+(t==='eski'?' sari':'')},`Veri ${once(V.g)} güncellendi. Analize başlamadan önce güncelle: `,el('button',{class:'btn ikincil',onclick:()=>git('veri')},'Veri durumu'));}
+function veriSayfa(){
+  const bitti=V.m.filter(m=>m.gh!=null),ligs=Object.keys(V.lig).map(l=>{const b=bitti.filter(m=>m.l==l);return {l,n:b.length,ist:b.filter(m=>!m.s).length,hak:b.filter(m=>!m.r).length,son:b.length?b.reduce((a,m)=>m.t>a?m.t:a,''):null};}).filter(x=>x.n);
+  const t=tazelik(),durumYazi=t==='cok'?'Veri eski: bugünün analizine güvenme, önce güncelle.':t==='eski'?'Veri birkaç saatlik: dünkü maçlar ya da yeni oranlar eksik olabilir.':'Veri güncel.';
+  const eksikTop=ligs.reduce((a,x)=>a+x.ist,0);
+  return el('div',{class:'wrap'},
+    el('div',{class:'panel'},el('h2',{},'Veri ne zaman güncellendi?'),
+      el('div',{class:'buyuk'},
+        el('div',{class:'kutu'},el('div',{class:'muted'},'Tam güncelleme'),el('b',{},once(V.g)),el('div',{class:'muted'},new Date(V.g).toLocaleString('tr-TR',{timeZone:TZ,day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))),
+        el('div',{class:'kutu'},el('div',{class:'muted'},'İlk 11 ve hakem kontrolü'),el('b',{},once(V.kz||V.g))),
+        el('div',{class:'kutu'},el('div',{class:'muted'},'İddaa oranları'),el('b',{},once(V.iz)))),
+      el('div',{class:t?'uyari'+(t==='eski'?' sari':''):'kutu'},durumYazi)),
+    el('div',{class:'panel'},el('h2',{},'Şimdi güncelle'),
+      el('p',{},'Düğmeye bas, açılan GitHub sayfasında sağdaki "Run workflow" düğmesine, sonra yeşil "Run workflow" düğmesine bas. 4-6 dakika sonra bu sayfayı yenile; yukarıdaki saat değişmiş olmalı.'),
+      el('a',{class:'btn',href:GUNCELLE_ADRES,target:'_blank',rel:'noopener',style:'align-self:flex-start;text-decoration:none'},'GitHub\'da güncellemeyi başlat'),
+      el('p',{class:'not'},'Bunun için telefonda ya da bilgisayarda GitHub hesabına (esadclay01-bit) giriş yapmış olman gerekir. Siteye bakan başkaları bu düğmeyle bir şey başlatamaz.')),
+    el('div',{class:'panel'},el('h2',{},'Kendiliğinden ne zaman güncellenir?'),
+      el('ul',{},el('li',{},'Tam güncelleme (biten maçların sayıları, yeni maçlar, oranlar, sakatlar): her gün 06:30, 12:30, 17:00, 20:00 ve 01:30.'),
+        el('li',{},'İlk 11 ve hakem: 13:00 ile 00:40 arası 20 dakikada bir; maça 80 dakika kala bakılır.'),
+        el('li',{},'İddaa oranları: aynı aralıkta saatte bir.')),
+      el('p',{class:'not'},'GitHub bu saatleri bazen 10-30 dakika geciktirir. Günlük sorgu sınırı dolarsa site son veriyle kalır; o zaman yukarıdaki saat eskir ve sayfanın tepesinde uyarı çıkar.')),
+    el('div',{class:'panel'},el('h2',{},'Eksik var mı?'),
+      el('p',{},eksikTop?`Biten ${bitti.length} maçın ${eksikTop} tanesinde sayılar (şut, kart, korner…) kaynakta yok. Bu maçlar hesaba girmez; takımın ortalaması öbür maçlarından çıkar.`:`Biten ${bitti.length} maçın hepsinin sayıları var.`),
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Lig'),el('th',{},'Biten maç'),el('th',{},'Sayısı eksik'),el('th',{},'Hakemi eksik'),el('th',{},'Son biten maç')),
+        ligs.map(x=>el('tr',{},el('td',{},V.lig[x.l]),el('td',{},x.n),el('td',{class:x.ist?'kotu':''},x.ist||'–'),el('td',{},x.hak||'–'),el('td',{class:'muted'},x.son?kisaTarih(x.son):'–'))))),
+      el('p',{class:'not'},'Veri API-Football\'dan gelir. Kaynak bazen bir maçın sayısını geç ya da hatalı verir; site bunu düzeltemez, yalnız eksik olanı hesaptan çıkarır. Site ihtimal söyler, kesinlik söylemez.')));
+}
+function disDerbi(){
+  const l=(V.dis||[]).filter(x=>x.m.length),sec=l.find(x=>`${x.h}-${x.a}`===durum.dis),top=(x,k)=>x.m.map(r=>r.s?toplam(r,k):null).filter(v=>v!=null);for(const x of l){V.tk[x.h]??=x.ad[0];V.tk[x.a]??=x.ad[1];}
+  return el('div',{class:'panel'},el('h2',{},'Başka ülkelerin derbileri'),
+    sec?el('div',{class:'secenek'},el('b',{},`${sec.ad.join(' – ')}: son ${sec.m.length} maç`),eskiTablo(sec.m)):null,
+    el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Derbi'),el('th',{},'Sıradaki'),el('th',{},'Kart ort.'),el('th',{},'4,5 kart üst'),el('th',{},'Faul ort.')),
+      l.map(x=>{const k=top(x,'kart'),f=top(x,'fa');return el('tr',{},el('td',{},el('button',{class:'btn ad',onclick:()=>{durum.dis=`${x.h}-${x.a}`;ciz();}},x.ad.join(' – ')),el('span',{class:'muted fark'},x.u)),el('td',{},x.s&&Date.parse(x.s)>Date.now()?kisaTarih(x.s):'–'),el('td',{},el('b',{},f1(ort(k)))),el('td',{},k.length?`${k.filter(v=>v>4.5).length}/${k.length}`:'–'),el('td',{},f1(ort(f))));}))),
+    el('p',{class:'not'},'Bu ülkelerin ligleri sitede olmadığı için yalnız aralarındaki son maçlar gösterilir, maç beklentisi hesaplanmaz.'));
+}
+function sonTablo(tid){
+  const l=(M.takimMac[tid]||[]).slice(0,10),ks=['of','su','is','kart','ko','fa'];
+  return el('div',{class:'panel'},el('h2',{},`${ad(tid)}: son ${l.length} maç`),el('div',{class:'kaydir'},el('table',{},
+    el('tr',{},el('th',{},'Maç'),el('th',{},'Skor'),ks.map(k=>el('th',{},SI[k].ad))),
+    l.map(x=>{const y=x.h===tid?0:1;return el('tr',{},el('td',{},`${kisaTarih(x.t)} ${y?'D':'E'} ${ad(y?x.h:x.a)}`),el('td',{},`${deger(x,y,'gol')}-${deger(x,1-y,'gol')}`),ks.map(k=>el('td',{},`${tire(deger(x,y,k))}-${tire(deger(x,1-y,k))}`)));}))),
+    el('p',{class:'not'},'Her hücrede ilk sayı takımın, ikinci sayı rakibinin. E: evinde, D: deplasmanda.'));
+}
+function secenekKart(m,sec,i){
+  const r=M.secenek(m,sec.k,sec.kapsam,+sec.cizgi),liste=secimler[m.i];
+  const deg=(alan,v)=>{sec[alan]=v;kaydet();ciz();};
+  const kutular=[];
+  if(r){
+    const son=r.son.kendi?`Takım ${r.son.kendi[0]}/${r.son.kendi[1]} · rakibine karşı oynayanlar ${r.son.rakip[0]}/${r.son.rakip[1]}`:`${ad(m.h)} maçları ${r.son.ev[0]}/${r.son.ev[1]} · ${ad(m.a)} maçları ${r.son.dep[0]}/${r.son.dep[1]}`;
+    kutular.push(el('div',{class:'kutu'},el('h3',{},'Beklenen sayı'),el('b',{class:'num'},f1(r.mu))),
+      el('div',{class:'kutu'},el('h3',{},'İstatistiğe göre'),el('b',{class:'num'},`Üst ${yz(r.ust)}`),el('div',{class:'num muted'},`Alt ${yz(r.alt)}`)),
+      el('div',{class:'kutu'},el('h3',{},'Son 10 maçta üst'),el('div',{class:'num'},son)));
+    let enU=null,enA=null;
+    for(const q of sec.oran){if(q.u>1&&(!enU||q.u>enU.u))enU=q;if(q.a>1&&(!enA||q.a>enA.a))enA=q;}
+    const getiri=(p,o)=>{const g=p*o-1;return el('span',{class:'num '+(g>=0?'arti':'eksi')},`${g>=0?'+':'−'}%${Math.abs(Math.round(g*100))}`);};
+    if(enU||enA)kutular.push(el('div',{class:'kutu'},el('h3',{},'En yüksek oranla, modele göre getiri'),
+      enU&&el('div',{},`Üst ${f2(enU.u)} (${enU.ad||'site'}): `,getiri(r.ust,enU.u)),enA&&el('div',{},`Alt ${f2(enA.a)} (${enA.ad||'site'}): `,getiri(r.alt,enA.a))));
+  }
+  return el('div',{class:'secenek'},
+    el('div',{class:'bar'},
+      el('select',{id:`s${m.i}_${i}k`,'aria-label':'İstatistik',onchange:e=>deg('k',e.target.value)},STAT.map(s=>el('option',{value:s.k,selected:s.k===sec.k},s.ad))),
+      el('select',{id:`s${m.i}_${i}p`,'aria-label':'Kapsam',onchange:e=>deg('kapsam',e.target.value)},Object.entries(KAPSAM).map(([k,a])=>el('option',{value:k,selected:k===sec.kapsam},k==='top'?a:`${a} (${ad(k==='ev'?m.h:m.a)})`))),
+      el('label',{},'Çizgi ',el('input',{class:'kisa',id:`s${m.i}_${i}c`,type:'number',step:'0.5',min:'0',value:sec.cizgi,onchange:e=>deg('cizgi',e.target.value)})),
+      el('button',{class:'btn sil',onclick:()=>{liste.splice(i,1);kaydet();ciz();}},'Sil')),
+    sec.oran.map((q,j)=>{const mj=marj(q.u,q.a);return el('div',{class:'bar'},
+      el('input',{class:'site',id:`s${m.i}_${i}_${j}a`,'aria-label':'Site adı',placeholder:'Site',value:q.ad||'',list:'siteler',onchange:e=>{q.ad=e.target.value;kaydet();ciz();}}),
+      el('label',{},'Üst ',el('input',{class:'kisa',id:`s${m.i}_${i}_${j}u`,type:'number',step:'0.01',min:'1',value:q.u||'',onchange:e=>{q.u=+e.target.value;kaydet();ciz();}})),
+      el('label',{},'Alt ',el('input',{class:'kisa',id:`s${m.i}_${i}_${j}l`,type:'number',step:'0.01',min:'1',value:q.a||'',onchange:e=>{q.a=+e.target.value;kaydet();ciz();}})),
+      mj?el('span',{class:'num muted'},`marj %${f1(mj.marj*100)} · oranın dediği: üst ${yz(mj.ust)}, alt ${yz(mj.alt)}`):q.u>1||q.a>1?el('span',{class:'num muted'},`oranın dediği (marj içinde): ${q.u>1?'üst '+yz(1/q.u):''} ${q.a>1?'alt '+yz(1/q.a):''}`):null,
+      el('button',{class:'btn sil','aria-label':'Oranı sil',onclick:()=>{sec.oran.splice(j,1);kaydet();ciz();}},'×'));}),
+    el('div',{},el('button',{class:'btn ikincil',onclick:()=>{sec.oran.push({ad:'',u:0,a:0});kaydet();ciz();}},'+ Oran ekle')),
+    oynadim(m,sec),
+    r?el('div',{class:'sonuc'},kutular):el('p',{class:'muted'},'Bu takımlar için yeterli veri yok.'),
+    sec.k==='gol'&&sec.oran.length?el('p',{class:'not'},'Golde bahis oranları bu sitenin hesabından daha isabetli. Geçen sezon İngiltere\'de 233 maçta denendi: sitenin "artı" gösterdiği gol seçenekleri para kaybettirdi. Golde artıya güvenme.'):null);
+}
+// Maçın oynatılmış hâli bir kez hesaplanır (hakem golü etkilemez)
+const simler={};
+const simAl=m=>simler[m.i]??=(b=>b&&{b,sim:oynat(b.ev,b.dep,S.kat.gol)})(M.beklenen(m,'gol'));
+function senaryolar(m){
+  const s=simAl(m);if(!s)return null;const {b}=s,fe=b.ev>=b.dep,fav=ad(fe?m.h:m.a),zay=ad(fe?m.a:m.h),on=x=>fe?x:-x; // on: favorinin gözünden fark
+  return [{id:'ters',ad:`İlk yarıyı ${zay} önde bitirir`,f:x=>on(x.devre)<0},{id:'ber',ad:'İlk yarı berabere biter',f:x=>x.devre===0},
+    {id:'duz',ad:`İlk yarıyı ${fav} önde bitirir`,f:x=>on(x.devre)>0},{id:'f60',ad:`60. dakikada ${fav} önde değil`,f:x=>on(x.f60)<=0},
+    {id:'izay',ad:`İlk golü ${zay} atar`,f:x=>x.ilk===(fe?1:0)},{id:'ifav',ad:`İlk golü ${fav} atar`,f:x=>x.ilk===(fe?0:1)}]
+    .map(x=>{const sim=s.sim.filter(x.f);return {...x,sim,ih:sim.length/s.sim.length};});
+}
+const hesapla=(m,k,kapsam,sim,olan,kz)=>{const b=M.beklenen(m,k);return b&&senaryoHesap(S,b,simAl(m).b,k,kapsam,sim,simAl(m).sim,olan,kz);};
+// Maçın okuması: sayılardan çıkan düz cümleler
+function okuma(m){
+  const l=[],st=k=>M.L[m.l]?.st[k];
+  for(const [t,rk] of [[m.h,m.a],[m.a,m.h]]){const x=st('of'),T=x?.T[t],R=x?.T[rk];if(!T||!R)continue;
+    const y=rk===m.h?'ev':'dep',b=M.beklenen(m,'of')[y],c=Math.max(0,Math.floor(b)-1)+0.5;
+    if(T.savunma>=1.12)l.push(['Ofsayt',`${ad(t)} rakiplerini maç başı ${f1(T.g/T.n)} kez ofsayta düşürüyor (lig ortalaması ${f1(x.Lm)}). ${ad(rk)} bu sezon maç başı ${f1(R.f/R.n)} kez düştü. Bu maçta ${ad(rk)} için beklenen ${f1(b)}: ${[c,c+1].map(v=>`${cz(v)} üst ${yz(M.secenek(m,'of',y,v).ust)}`).join(', ')}.`]);}
+  const sn=senaryolar(m)?.[0];
+  if(sn){const g=simAl(m).b,y=g.ev>=g.dep?'ev':'dep',fav=ad(y==='ev'?m.h:m.a),zay=ad(y==='ev'?m.a:m.h),n=k=>M.beklenen(m,k)?.[y],h=k=>hesapla(m,k,y,sn.sim)?.mu,gg=guc(g[y],g[y==='ev'?'dep':'ev']);
+    if(n('su')!=null&&n('ko')!=null)l.push(['Senaryo',`${zay} ilk yarıyı önde bitirirse (ihtimali ${yz(sn.ih)}) ${fav} yüklenir: beklenen korneri ${f1(n('ko'))} yerine ${f1(h('ko'))}, şutu ${f1(n('su'))} yerine ${f1(h('su'))} oluyor. Bu sezon böyle takımların ikinci yarıda gerideyken şut hızı, kendi ortalamalarına göre ${yuzde(S.grup.su[gg][1][0])}.`]);}
+  for(const t of [m.h,m.a]){const x=st('su'),T=x?.T[t];if(T&&T.hucum>=1.15)l.push(['Şut',`${ad(t)} maç başı ${f1(T.f/T.n)} şut çekiyor (lig ortalaması ${f1(x.Lm)}).`]);}
+  const hk=M.hakem[m.r],kb=M.beklenen(m,'kart'),xh=hk?.st.kart;
+  if(xh&&kb)l.push(['Hakem',`${hk.ad} iki sezonda ${xh.n+xh.gn} maçta ortalama ${f1(((xh.ort||0)*xh.n+(xh.gOrt||0)*xh.gn)/(xh.n+xh.gn))} kart gösterdi. Bu maçta beklenen kart ortalama bir hakemle ${f1(kb.top/kb.hakem)}, bu hakemle ${f1(kb.top)}.`]);
+  else l.push(['Hakem','Hakem seçilmedi. Yukarıdan seçince kart ve faul beklentisi ona göre değişir.']);
+  const d=kb?.derbi;if(d&&derbiMi(m))l.push(['Derbi',`Aralarındaki son ${d.n} maçta ortalama ${f1(ort(d.top))} kart çıktı, ${d.top.filter(v=>v>4.5).length} tanesi 4,5 üst bitti.`]);
+  return el('div',{class:'panel'},el('h2',{},'Maçın okuması'),el('ul',{class:'okuma'},l.map(([a,b])=>el('li',{},el('span',{},a),el('span',{},b)))));
+}
+function karsilastir(m){
+  return el('div',{class:'panel'},el('h2',{},'Beklenen sayılar'),
+    el('div',{class:'bar',style:'justify-content:space-between;font-weight:600'},el('span',{class:'tk'},ad(m.h)),el('span',{class:'tk d'},ad(m.a))),
+    el('div',{class:'kars'},STAT.flatMap(({k,ad:a})=>{const b=M.beklenen(m,k);if(!b)return [];const lg=M.L[m.l].st[k],en=Math.max(b.ev,b.dep,lg.Lh,lg.La)||1;
+      const ip=`${a}: lig ortalaması ev ${f1(lg.Lh)}, deplasman ${f1(lg.La)}`;
+      return [el('span',{class:'v'},f1(b.ev)),el('span',{class:'cubuk s','data-ip':ip},el('i',{style:`width:${b.ev/en*100}%`}),el('u',{style:`right:${lg.Lh/en*100}%`})),el('span',{class:'e',title:ip},el('b',{},a),`toplam ${f1(b.top)}`),el('span',{class:'cubuk','data-ip':ip},el('i',{style:`width:${b.dep/en*100}%`}),el('u',{style:`left:${lg.La/en*100}%`})),el('span',{class:'v d'},f1(b.dep))];})),
+    el('p',{class:'not'},'Dik çizgi lig ortalamasıdır. Takımın bu sezon yaptığı ile rakibinin yaptırdığı birlikte hesaplanır; iç saha farkı, kart ve faulde seçili hakem ve derbi geçmişi içindedir.'));
+}
+function senaryoGor(m,ekle){
+  const s=simAl(m),l=senaryolar(m);if(!l)return el('p',{class:'muted'},'Bu takımlar için yeterli veri yok.');
+  const oz=(durum.canli??={})[m.i]??={dk:60,gh:0,ga:0,kz:[0,0],olan:{}},kendi=durum.sen==='oz';
+  if(!kendi&&!l.some(x=>x.id===durum.sen))durum.sen='ters';
+  const x=kendi?{ad:`${oz.dk}. dakika, ${ad(m.h)} ${oz.gh}-${oz.ga} ${ad(m.a)}`,sim:oynat(s.b.ev,s.b.dep,S.kat.gol,oz)}:l.find(x=>x.id===durum.sen);
+  if(!['ev','dep','top'].includes(durum.senYan))durum.senYan=s.b.ev>=s.b.dep?'ev':'dep';
+  const k=durum.senStat,y=durum.senYan,olan=kendi?+(oz.olan[k+y]||0):0,kz=kendi?oz.kz:undefined,n=hesapla(m,k,y,s.sim),h=hesapla(m,k,y,x.sim,olan,kz);
+  if(!n)return el('p',{class:'muted'},'Bu takımlar için yeterli veri yok.');
+  const c0=Math.max(0,Math.floor((n.mu+h.mu)/2)-1),cizgi=[0,1,2,3].map(i=>c0+i+0.5);
+  const sayi=(a,id,ek)=>el('label',{class:'bar'},a,el('input',{class:'kisa',id,type:'number',min:'0',...ek}));
+  const tam=(e,en)=>Math.min(en,Math.max(0,Math.floor(+e.target.value)||0));
+  const ray=(p,cl,ip)=>el('div',{class:'satir '+cl,title:`${ip}: ${yz(p)}`},el('span',{class:'ray'},el('i',{style:`width:${p*100}%`})),yz(p));
+  // Takımın bu sezon, devreye giriş skoruna göre ikinci yarılarda yaptığı
+  const gercek=tid=>{const g=[[],[],[]];for(const q of M.takimMac[tid]||[]){if(!q.e)continue;const ya=q.h===tid?0:1,t=deger(q,ya,k),i=k==='kart'?q.e.k.filter(z=>z[1]===ya&&z[0]<=45).length:q.s[ya][ILK+SI[k].i];if(t==null||i==null)continue;
+    const f=q.e.g.filter(z=>z[0]<=45).reduce((a,z)=>a+(z[1]===ya?1:-1),0);g[durumu(f)].push(Math.max(0,t-i));}return g;};
+  return el('div',{class:'wrap'},
+    el('div',{class:'panel'},el('h2',{},'Maç nasıl gelişirse?'),
+      el('div',{class:'senaryolar'},l.map(q=>el('button',{'aria-pressed':String(q.id===durum.sen),onclick:()=>{durum.sen=q.id;ciz();}},el('b',{},yz(q.ih)),el('span',{},q.ad))),
+        el('button',{'aria-pressed':String(kendi),onclick:()=>{durum.sen='oz';ciz();}},el('b',{},'Canlı'),el('span',{},'Dakikayı ve skoru ben yazayım'))),
+      kendi?el('div',{class:'bar'},sayi('Dakika','ozDk',{max:'89',value:oz.dk,onchange:e=>{oz.dk=tam(e,89);ciz();}}),
+        sayi(ad(m.h),'ozH',{value:oz.gh,onchange:e=>{oz.gh=tam(e,20);ciz();}}),sayi(ad(m.a),'ozA',{value:oz.ga,onchange:e=>{oz.ga=tam(e,20);ciz();}}),
+        [0,1].map(i=>sayi(`${ad(i?m.a:m.h)} kırmızı kart`,'ozK'+i,{max:'3',value:oz.kz[i],onchange:e=>{oz.kz[i]=tam(e,3);ciz();}}))):null,
+      kz&&(kz[0]||kz[1])?el('p',{class:'not'},`Kırmızı karttan sonra eksik kalan takımın şut hızı normalin ${f2(KIRMIZI.su[0])}, rakibininki ${f2(KIRMIZI.su[1])} katı; golde ${f2(KIRMIZI.gol[0])} ve ${f2(KIRMIZI.gol[1])} katı (iki sezon, yaklaşık 600 maç).`):null,
+      el('p',{class:'not'},'Yüzde, o gelişmenin ihtimalidir. Birine dokununca aşağıdaki sayılar yalnız o gelişme için hesaplanır.')),
+    el('div',{class:'panel'},el('h2',{},x.ad),el('div',{class:'kaydir'},el('table',{class:'dar'},
+      el('tr',{},el('th',{},kendi?'Kalan sürede beklenen':'Bütün maçta beklenen'),el('th',{},el('span',{class:'tk'},ad(m.h))),el('th',{},el('span',{class:'tk d'},ad(m.a)))),
+      ['of','su','is','ko','fa','kart','kur'].map(t=>{const h2=z=>{const a=hesapla(m,t,z,s.sim);if(!a)return el('td',{},'–');const q=hesapla(m,t,z,x.sim,0,kz);
+        return el('td',{},kendi?el('b',{},f1(q.mu)):[el('span',{class:'tek'},el('span',{class:'muted'},`${f1(a.mu)}→`),el('b',{},f1(q.mu))),el('span',{class:'muted fark'},yuzde(q.mu/a.mu))]);};
+        return el('tr',{},el('td',{},SI[t].ad),h2('ev'),h2('dep'));})))),
+    el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},'Üst ihtimalleri'),
+        el('select',{id:'senStat','aria-label':'İstatistik',onchange:e=>{durum.senStat=e.target.value;ciz();}},STAT.filter(q=>q.k!=='gol').map(q=>el('option',{value:q.k,selected:q.k===k},q.ad))),
+        el('select',{id:'senYan','aria-label':'Takım',onchange:e=>{durum.senYan=e.target.value;ciz();}},[['ev',ad(m.h)],['dep',ad(m.a)],['top','Toplam']].map(([v,a])=>el('option',{value:v,selected:v===y},a)))),
+      kendi?sayi(`Şu ana kadar ${kucuk(k)}`,'ozO',{value:olan,onchange:e=>{oz.olan[k+y]=tam(e,99);ciz();}}):null,
+      el('div',{class:'lejant'},el('span',{},'Maç öncesi'),el('span',{class:'sn'},kendi?'Yazdığın durumda':'Bu senaryoda')),
+      el('div',{class:'cizgiler'},cizgi.flatMap(c=>[el('span',{class:'mono'},`${cz(c)} üst`),el('div',{class:'cift'},ray(n.ust(c),'','Maç öncesi'),ray(h.ust(c),'sn','Senaryoda'))])),
+      el('div',{class:'bar'},el('span',{class:'muted'},'Oranla karşılaştır:'),cizgi.map(c=>el('button',{class:'btn ikincil','aria-label':`${cz(c)} çizgisini oranla karşılaştır`,onclick:()=>{ekle(k,y,c);git('mac',m.i,'oran');}},cz(c))))),
+    el('div',{class:'panel'},el('h2',{},`Bu hesap nereden geliyor? (${kucuk(k)})`),
+      el('div',{class:'num'},`${Object.keys(V.lig).length} ligde bu sezon ${Math.round(S.mac[k])} maç, gol dakikalarıyla birlikte incelendi. İkinci yarıda takımların ${kucuk(k)} hızı, kendi maç ortalamalarına göre böyle değişiyor:`),
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Bütün ligler'),el('th',{},'Gerideyken'),el('th',{},'Berabere'),el('th',{},'Öndeyken')),
+        ['Zayıf taraf','Denk maç','Favori'].map((a,g)=>el('tr',{class:g===guc(s.b.ev,s.b.dep)||g===guc(s.b.dep,s.b.ev)?'vurgu':''},el('td',{},a),S.ham[k][g][1].map(v=>el('td',{},yuzde(v))))))),
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},`İkinci yarıda ${kucuk(k)}`),el('th',{},'Devrede geride'),el('th',{},'Berabere'),el('th',{},'Önde')),
+        [m.h,m.a].map((t,i)=>el('tr',{},el('td',{},el('span',{class:'tk'+(i?' d':'')},ad(t))),gercek(t).map(g=>el('td',{},g.length?[el('b',{},f1(ort(g))),el('span',{class:'muted fark'},`${g.length} maç`)]:'–')))))),
+      SKORSUZ.includes(k)?el('p',{class:'not'},k==='of'?'Ofsaytta skorun etkisi ölçüldü ama güvenilir çıkmadı: geride kalan takım daha çok hücum ediyor, ofsayt sayısı buna uymuyor. Bu yüzden ofsayt ihtimali senaryoyla değişmez; hesabı belirleyen iki takımın ofsayt ortalamaları, en çok da rakibin tuzak kurmasıdır.':'Faulde skorun etkisi ölçüldü ama güvenilir çıkmadı; bu yüzden faul ihtimali senaryoyla değişmez.'):null,
+      el('p',{class:'not'},'Alttaki tablo iki takımın kendi maçlarıdır; maç sayısı az olduğu için yalnız bilgi verir, yüzdeler bütün liglerden gelen ölçüyle hesaplanır. Kırmızı kart yalnız Canlı bölümünde yazınca hesaba girer; oyuncu değişikliği ve sakatlık hesapta yoktur.')));
+}
+// ---- Simüle et: maç 10.000 kez oynatılır, bütün sayılar aynı maçta birlikte çıkar ----
+const benzetim={};
+function benzet(m){const a=`${m.i}|${m.r||''}`;if(benzetim[a])return benzetim[a];
+  const B=Object.fromEntries(STAT.map(({k})=>[k,M.beklenen(m,k)]).filter(x=>x[1]));return B.gol?benzetim[a]=macSim(S,B):null;}
+const simSay=(s,k,y)=>y==='top'?i=>s[k][0][i]+s[k][1][i]:i=>s[k][y==='ev'?0:1][i];
+const simPay=(s,f)=>{let n=0;for(let i=0;i<s.N;i++)if(f(i))n++;return n/s.N;};
+function simuleGor(m,ekle){
+  const hk=m.r?`Hakem ${M.hakem[m.r]?.ad||m.r}: kart ve faul ona göre hesaplandı.`:'Hakem seçilmedi. Yukarıdan seçersen kart ve faul ona göre yeniden oynatılır.';
+  if(!(durum.simAcik??={})[m.i])return el('div',{class:'panel'},el('h2',{},'Maçı simüle et'),
+    el('p',{style:'margin:0'},'Maç bilgisayarda 10.000 kez oynatılır. Her oynatmada gol, şut, korner, kart, faul, ofsayt ve kurtarış birlikte çıkar; sonuçlar buraya dökülür.'),
+    el('p',{class:'muted',style:'margin:0'},hk),el('div',{},el('button',{class:'btn',id:'simBas',onclick:()=>{durum.simAcik[m.i]=1;ciz();}},'Simüle et')));
+  const s=benzet(m);if(!s)return el('p',{class:'muted'},'Bu takımlar için yeterli veri yok.');
+  const yan=[['ev',ad(m.h)],['dep',ad(m.a)],['top','Toplam']],var_=STAT.filter(q=>s[q.k]),pay=f=>simPay(s,f),g=simSay(s,'gol','top'),[gh,ga]=s.gol,[ih,ia]=s.iy;
+  // Bir sayının ortalaması ve maçların %80'inin düştüğü aralık
+  const dag=(k,y)=>{const f=simSay(s,k,y),c=Array(200).fill(0);let t=0;for(let i=0;i<s.N;i++){const v=f(i);c[v]++;t+=v;}const q=p=>{let z=0;for(let v=0;v<200;v++){z+=c[v];if(z>=p*s.N)return v;}};return {o:t/s.N,a:q(.1),b:q(.9),c};};
+  const D=Object.fromEntries(var_.map(({k})=>[k,Object.fromEntries(yan.map(([y])=>[y,dag(k,y)]))]));
+  const skor={};for(let i=0;i<s.N;i++){const a=`${gh[i]}-${ga[i]}`;skor[a]=(skor[a]||0)+1;}
+  const kutu=(a,p,c)=>el('div',{class:'kutu'},el('h3',{},c?el('span',{class:c},a):a),el('b',{},yz(p)));
+  if(!s[durum.simStat])durum.simStat='kart';const k=durum.simStat,d=D[k],ust=(y,c)=>{let t=0;for(let v=0;v<c;v++)t+=d[y].c[v];return 1-t/s.N;};
+  const cizgi=[];for(let c=.5;c<99;c++)if(yan.some(([y])=>ust(y,c)>.04&&ust(y,c)<.96))cizgi.push(c);
+  // Birlikte tutma
+  const fy=M.beklenen(m,'gol'),fv=fy.ev>=fy.dep?'ev':'dep',oz=(durum.birlikte??={})[m.i]??=['su','ko'].filter(q=>s[q]).map(q=>({k:q,y:fv,c:Math.floor(D[q][fv].o)+.5,yon:'ust'}));
+  const tut=b=>{const f=simSay(s,b.k,b.y);return b.yon==='ust'?i=>f(i)>b.c:i=>f(i)<b.c;},fs=oz.map(tut),ayri=fs.map(pay),hepsi=fs.length?pay(i=>fs.every(f=>f(i))):0,carp=ayri.reduce((a,b)=>a*b,1);
+  const sat=(b,i)=>{const id=`bi${i}`,deg=(a,v)=>{b[a]=v;ciz();};return el('div',{class:'bar kutu'},
+    el('select',{id:id+'k','aria-label':'İstatistik',onchange:e=>{b.k=e.target.value;b.c=Math.floor(D[b.k][b.y].o)+.5;ciz();}},var_.map(q=>el('option',{value:q.k,selected:q.k===b.k},q.ad))),
+    el('select',{id:id+'y','aria-label':'Takım',onchange:e=>{b.y=e.target.value;b.c=Math.floor(D[b.k][b.y].o)+.5;ciz();}},yan.map(([v,a])=>el('option',{value:v,selected:v===b.y},a))),
+    el('input',{class:'kisa',id:id+'c','aria-label':'Çizgi',type:'number',step:'1',min:'0.5',value:b.c,onchange:e=>deg('c',Math.max(.5,Math.floor(+e.target.value||0)+.5))}),
+    el('select',{id:id+'o','aria-label':'Üst ya da alt',onchange:e=>deg('yon',e.target.value)},[['ust','Üst'],['alt','Alt']].map(([v,a])=>el('option',{value:v,selected:v===b.yon},a))),
+    el('b',{},yz(ayri[i])),oz.length>1?el('button',{class:'btn sil','aria-label':'Seçimi çıkar',onclick:()=>{oz.splice(i,1);ciz();}},'×'):null);};
+  const no=(durum.ornek??={})[m.i];
+  return el('div',{class:'wrap'},
+    el('div',{class:'panel'},el('h2',{},'10.000 maçın sonucu'),el('p',{class:'muted',style:'margin:0'},hk),
+      ucluCubuk([pay(i=>gh[i]>ga[i]),pay(i=>gh[i]===ga[i]),pay(i=>gh[i]<ga[i])],[ad(m.h),'Berabere',ad(m.a)]),el('div',{class:'ihs'},el('span',{},ad(m.h)),el('span',{},'Berabere'),el('span',{},ad(m.a))),
+      el('div',{class:'buyuk'},kutu('2,5 gol üstü',pay(i=>g(i)>2.5)),kutu('İki takım da gol atar',pay(i=>gh[i]&&ga[i])),kutu('İlk yarıda gol olur',pay(i=>ih[i]+ia[i]>0))),
+      skorHarita((i,j)=>{let t=0;for(const [a,n] of Object.entries(skor)){const [x,y]=a.split('-');if(Math.min(5,+x)===i&&Math.min(5,+y)===j)t+=n;}return t/s.N;},ad(m.h),ad(m.a))),
+    el('div',{class:'panel'},el('h2',{},'Bütün beklentiler'),
+      el('div',{class:'lejant3'},el('span',{class:'tk'},ad(m.h)),el('span',{class:'tk d'},ad(m.a)),el('span',{class:'im'},'Toplam')),
+      aralik(var_.map(q=>({ad:q.ad,l:yan.map(([y,a])=>({...D[q.k][y],c:y,ad:a}))}))),
+      el('p',{class:'not'},'Nokta ve kalın sayı ortalamadır; çizgi ve küçük sayılar, on maçın yaklaşık sekizinde sonucun kaldığı aralıktır. Her istatistiğin ölçeği kendisine göredir.')),
+    el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},'Üst ihtimalleri'),
+        el('select',{id:'simStat','aria-label':'İstatistik',onchange:e=>{durum.simStat=e.target.value;ciz();}},var_.map(q=>el('option',{value:q.k,selected:q.k===k},q.ad)))),
+      el('div',{class:'iki'},yan.map(([y,a])=>{const c=d[y].c,v=c.map((n,i)=>[i,n/s.N]).filter(x=>x[1]>.004),a0=v[0][0],b0=v.at(-1)[0],w=Math.max(1,Math.ceil((b0-a0+1)/16)),l=[];
+        for(let i=a0;i<=b0;i+=w){let t=0;for(let q=i;q<i+w;q++)t+=c[q]/s.N;l.push({v:t*100,c:y,ip:`${w>1?`${i}–${i+w-1}`:i} ${kucuk(k)}: ${yz(t)}`,alt:String(i)});}
+        return el('div',{},el('h3',{style:'margin-bottom:6px'},`${a}: kaç ${kucuk(k)} çıkar?`),sutun(l,{yuk:96,yaz:x=>x>=4?Math.round(x):''}));})),
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Çizgi'),yan.map(([y,a],i)=>el('th',{},y==='top'?a:el('span',{class:'tk'+(i?' d':'')},a)))),
+        cizgi.map(c=>el('tr',{},el('td',{},`${cz(c)} üst`),yan.map(([y])=>{const p=ust(y,c);return el('td',{},p<.005||p>.995?el('span',{class:'muted'},yz(p)):el('button',{class:'hb '+y,title:'Oranla karşılaştır',onclick:()=>{ekle(k,y,c);git('mac',m.i,'oran');}},el('i',{style:`width:${p*100}%`}),el('b',{},yz(p))));}))))),
+      el('p',{class:'not'},'Sütunların üstündeki sayı, yüz maçın kaçında o sonucun çıktığıdır. Tablodaki yüzdeye dokununca o seçenek Oranlar bölümüne eklenir.')),
+    el('div',{class:'panel'},el('h2',{},'Birlikte tutar mı?'),
+      el('p',{class:'muted',style:'margin:0'},'Aynı maçtan birkaç seçim yaz; hepsinin aynı maçta tutma ihtimalini gör.'),
+      oz.map(sat),oz.length<5?el('div',{},el('button',{class:'btn ikincil',onclick:()=>{oz.push({k:'kart',y:'top',c:Math.floor(D.kart?.top.o??3)+.5,yon:'ust'});ciz();}},'+ Seçim ekle')):null,
+      oz.length>1?el('div',{class:'sonuc'},kutu('Hepsi birden tutar',hepsi),el('div',{class:'kutu'},el('h3',{},'Bağ olmasaydı'),el('b',{},yz(carp)),el('div',{class:'muted'},hepsi>carp*1.08?'Seçimler birbirini destekliyor.':hepsi<carp*.92?'Seçimler birbirini zorluyor.':'Birbirini pek etkilemiyor.')),
+        el('div',{class:'kutu'},el('h3',{},'Bu ihtimalin karşılığı oran'),el('b',{},hepsi>.002?f2(1/hepsi):'–'))):null,
+      el('p',{class:'not'},'Şut, korner ve isabetli şut birlikte artar; kart ile faul da öyle. Bu bağlar sezonun ilk yarısından ölçüldü, ikinci yarısında denendi ve tek tek çarpmaktan daha doğru çıktı.')),
+    el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},'Tek bir maç oynat'),el('button',{class:'btn ikincil',id:'ornekBas',onclick:()=>{durum.ornek[m.i]=Math.floor(Math.random()*s.N);ciz();}},no==null?'Oynat':'Bir daha oynat')),
+      no==null?el('p',{class:'muted',style:'margin:0'},'10.000 maçtan rastgele birini gösterir: bu maç nasıl bitebilirdi?'):[
+        el('div',{class:'num'},el('b',{style:'font-size:20px'},`${ad(m.h)} ${gh[no]}-${ga[no]} ${ad(m.a)}`),el('span',{class:'muted'},`  ilk yarı ${ih[no]}-${ia[no]}`)),
+        el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},''),yan.map(([y,a],i)=>el('th',{},y==='top'?a:el('span',{class:'tk'+(i?' d':'')},a)))),
+          var_.filter(q=>q.k!=='gol').map(q=>el('tr',{},el('td',{},q.ad),yan.map(([y])=>el('td',{},simSay(s,q.k,y)(no)))))))]),
+    el('p',{class:'not'},'Hesap iki takımın bu sezonki ve geçen sezonki maçlarından çıkar; sakatlık, kadro ve maçın önemi içinde yoktur. Yüzdeler öbür bölümlerdekinden birkaç puan oynayabilir, çünkü burada sayılar tek tek değil birlikte çekilir.'));
+}
+function oranBolum(m,liste,ekle){
+  const siteler=[...new Set(Object.values(secimler).flat().flatMap(s=>s.oran.map(q=>q.ad)).filter(Boolean))];
+  return [kaynakPanel(m),...bultenPanel(m,ekle),el('div',{class:'panel'},el('datalist',{id:'siteler'},siteler.map(s=>el('option',{value:s}))),el('h2',{},'Seçenekleri karşılaştır'),
+    el('div',{class:'bar'},el('button',{class:'btn',onclick:()=>ekle('of','dep',1.5)},'+ Seçenek ekle'),
+      el('span',{class:'muted'},'İddaa bülteninde olmayan seçenekler için oranı elle gir.')),
+    liste.map((s,i)=>secenekKart(m,s,i)),
+    liste.length>1?el('p',{class:'not'},'Aynı maçtaki şut, ofsayt, korner ve gol seçenekleri birbirine bağlıdır: takım çok hücum ederse birlikte tutar, etmezse birlikte yatar.'):null,
+    el('p',{class:'not'},'"Modele göre getiri", istatistikten çıkan olasılık doğruysa o oranın uzun vadede bıraktığı paydır. Model yalnız bu sezonun sayılarını bilir; sakatlık, kadro, hava, maçın önemi içinde yoktur. Çok büyük artılar çoğu zaman modelin eksiğidir. Karar senindir.'))];
+}
+const ALT=[['ozet','Özet'],['simule','Simüle et'],['senaryo','Senaryo'],['kadro','Kadro'],['hakem','Hakem'],['oran','Oranlar'],['gecmis','Geçmiş'],['sonuc','Sonuç']];
+const karsi=(m,buyuk,alt)=>el('div',{class:'karsi'},el('div',{},arma(m.h),el('h2',{},ad(m.h))),el('div',{class:'orta'},el('b',{},buyuk),el('small',{},alt)),el('div',{},arma(m.a),el('h2',{},ad(m.a))));
+function afisIht(m){const p=ihtimal(m),b=p&&M.beklenen(m,'gol');if(!b)return null;
+  return el('div',{},ucluCubuk(p,[ad(m.h),'Berabere',ad(m.a)]),el('div',{class:'ihs',style:'margin-top:6px'},el('span',{},`Kazanır · ${f1(b.ev)} gol`),el('span',{},'Berabere'),el('span',{},`${f1(b.dep)} gol · kazanır`)));}
+const kgPay=m=>{const s=simAl(m)?.sim;return s?s.filter(x=>x.gh&&x.ga).length/s.length:null;};
+// Aynı seçenek için site ve İddaa yan yana
+function kaynakPanel(m,kisa){
+  const K=kaynaklar(m);if(!K.biz)return null;const i=V.io?.[m.i],sat=[ad(m.h)+' kazanır','Berabere',ad(m.a)+' kazanır'].map((a,n)=>({ad:a,p:{biz:K.biz[n],idd:K.idd?.[n],}})),c2={'gol|2.5':{}};
+  for(const [k,y,c,u,a] of i?.g||[])if(y==='top')(c2[k+'|'+c]??={}).idd=paysiz([u,a]).p[0];
+  if(i?.kg)sat.push({ad:'İki takım da atar',p:{biz:kgPay(m),idd:paysiz(i.kg).p[0]}});
+  for(const [q,p] of Object.entries(c2).sort((x,y)=>x[0]<y[0]?-1:1)){const [k,c]=q.split('|'),r=M.secenek(m,k,'top',+c);if(r)sat.push({ad:`${cz(c)} ${kucuk(k)} üstü`,p:{biz:r.ust,...p}});}
+  const a=ayrisma(K);
+  return el('div',{class:'panel'},el('h2',{},a?'Biz ne diyoruz, oranlar ne diyor?':'Biz ne diyoruz?'),noktalar(sat),
+    a?el('p',{style:'margin:0'},Math.abs(a.f)<.05?'Maç sonucunda oranlarla aynı görüşteyiz.':`En büyük fark ${['ev sahibinde','beraberlikte','deplasmanda'][a.i]}: site ${yz(a.biz)}, oranlar ${yz(a.o)} diyor.`):null,
+    el('p',{class:'not'},a?'Oranların içindeki site payı ayıklandı; sağdaki yüzde bu sitenindir. Fark fırsat demek değildir: İngiltere\'de 5.150 maçta denendi, aykırı kalan oranın kazandırdığına dair kanıt çıkmadı.':'Bu maçın maç sonucu oranları henüz gelmedi; gelince burada yan yana görünür.',!i?' İddaa bu maçı henüz açmadı; bülten çoğunlukla bir iki gün kala açılır.':''),
+    kisa&&a?el('div',{},el('button',{class:'btn ikincil',onclick:()=>git('mac',m.i,'oran')},'Oranların tamamı')):null);
+}
+function skorPanel(m){const x=simAl(m);if(!x)return null;const n=6,H=Array.from({length:n},()=>Array(n).fill(0)),c={};for(const q of x.sim){H[Math.min(n-1,q.gh)][Math.min(n-1,q.ga)]++;const a=`${q.gh}-${q.ga}`;c[a]=(c[a]||0)+1;}
+  return el('div',{class:'panel'},el('h2',{},'Skor haritası'),skorHarita((i,j)=>H[i][j]/x.sim.length,ad(m.h),ad(m.a),n),
+    el('p',{class:'not'},`En olası skorlar: ${Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([a,v])=>`${a} (${yz(v/x.sim.length)})`).join(', ')}. Koyu kare daha olası; maç 8.000 kez oynatıldı.`));}
+// Son 10 maçın sütunları ve bu maçta beklenen
+// ---- Sonuç: bütün analizin tek sayfada özeti ----
+function sonucGor(m,m0){
+  const p=ihtimal(m),g=M.beklenen(m,'gol'),Lst=k=>M.L[m.l]?.st[k];if(!p||!g)return el('div',{class:'panel'},el('p',{class:'muted'},'Bu maç için yeterli veri yok.'));
+  const H=ad(m.h),A=ad(m.a),fav=p[0]>=p[2]?0:2,fp=p[fav],favAd=fav?A:H,zayAd=fav?H:A,kg=kgPay(m),ust25=M.secenek(m,'gol','top',2.5)?.ust;
+  const durumYazi=fp>=.6?`${favAd} açık favori: kazanma ihtimali ${yz(fp)}, ${zayAd} için ${yz(p[2-fav])}.`:fp>=.45?`${favAd} biraz önde: ${yz(fp)}; beraberlik ${yz(p[1])}, ${zayAd} ${yz(p[2-fav])}.`:`Dengeli maç: ${H} ${yz(p[0])}, beraberlik ${yz(p[1])}, ${A} ${yz(p[2])}.`;
+  const golYazi=`Beklenen gol ${f1(g.top)} (${H} ${f1(g.ev)}, ${A} ${f1(g.dep)}). 2,5 üst ${yz(ust25)}${kg!=null?`, karşılıklı gol ${yz(kg)}`:''}.`;
+  // Bilgi ne kadar sağlam?
+  const n=t=>Lst('su')?.T[t]?.n||0,az=Math.min(n(m.h),n(m.a)),kad=V.k?.[m.i],eks=V.sk?.[m.i]||[],sicak=tazelik();
+  const guven=[[az>=8?'iyi':az>=4?'orta':'zayif',`${H} bu turnuvada ${n(m.h)}, ${A} ${n(m.a)} maç oynadı${az<4?': sayılar daha çok ortalamaya dayanıyor':''}.`],
+    [m0.r?'iyi':'orta',m0.r?`Hakem açıklandı: ${m0.r}.`:m.r?`Hakem açıklanmadı; senin seçtiğin hakemle hesaplandı: ${m.r}.`:'Hakem açıklanmadı; kart ve faulde hakem etkisi yok.'],
+    [kad?'iyi':'orta',kad?'İlk 11\'ler açıklandı (Kadro bölümünde).':'İlk 11\'ler henüz açıklanmadı; maça 80 dakika kala gelir.'],
+    [eks.length?'orta':'iyi',eks.length?`Eksik ya da şüpheli ${eks.length} oyuncu var (Kadro bölümünde). Hesap bunları içermez.`:'Eksik oyuncu bildirilmedi.'],
+    [sicak?'zayif':'iyi',`Veri ${once(V.g)} güncellendi.`]];
+  const renk={iyi:'var(--good)',orta:'#b8860b',zayif:'var(--bad)'};
+  // Beklenen sayılar ve en yakın çizgi
+  const sat=STAT.map(({k,ad:a})=>{const b=M.beklenen(m,k);if(!b)return null;const c=Math.floor(b.top)+0.5,o=M.secenek(m,k,'top',c),son=o?.son,su=son?son.ev[0]+son.dep[0]:0,sn=son?son.ev[1]+son.dep[1]:0;
+    return el('tr',{},el('td',{},el('b',{},a)),el('td',{},f1(b.ev)),el('td',{},f1(b.dep)),el('td',{},el('b',{},f1(b.top))),el('td',{},`${cz(c)} üst ${yz(o.ust)}`),el('td',{class:'muted'},sn?`${su}/${sn}`:'–'),
+      el('td',{class:'muted'},b.hakem&&b.hakem!==1?`${b.hakem>1?'+':''}${Math.round((b.hakem-1)*100)}%`:'–'));});
+  // Ofsayt özeti: düştüğü, rakibine düşürdüğü, maçlarındaki toplam
+  const of=Lst('of'),ofs=of&&[m.h,m.a].map(t=>{const T=of.T[t];if(!T)return null;const l=(M.takimMac[t]||[]).slice(0,10),q=x=>x.h===t?0:1;
+    const s10=l.map(x=>[deger(x,q(x),'of'),deger(x,1-q(x),'of')]).filter(x=>x[0]!=null&&x[1]!=null);
+    return {t,f:T.f/T.n,g:T.g/T.n,top:(T.f+T.g)/T.n,tuzak:T.savunma>=1.12,s:[ort(s10.map(x=>x[0])),ort(s10.map(x=>x[1])),ort(s10.map(x=>x[0]+x[1]))]};});
+  const bo=M.beklenen(m,'of');
+  const ofYazi=ofs?.every(Boolean)?ofs.filter(x=>x.tuzak).map(x=>`${ad(x.t)} ofsayt taktiği yapıyor: rakiplerini maç başı ${f1(x.g)} kez düşürüyor (lig ortalaması ${f1(of.Lm)}).`).join(' ')||'İki takımda da belirgin ofsayt taktiği yok.':'';
+  // Sitenin en net gördükleri: beklenene yakın çizgilerde en yüksek ihtimal
+  const aday=[];for(const {k,ad:a} of STAT)for(const ks of ['top','ev','dep']){const b=M.beklenen(m,k);if(!b)continue;const c0=Math.floor(b[ks])+0.5;
+    for(const c of [c0-1,c0,c0+1]){if(c<0.5||Math.abs(c-b[ks])>1)continue;const o=M.secenek(m,k,ks,c);if(!o)continue;const ust=o.ust>=o.alt,v=ust?o.ust:o.alt;
+      aday.push({v,yazi:`${a} ${ks==='top'?'toplam':ad(ks==='ev'?m.h:m.a)} ${cz(c)} ${ust?'üst':'alt'}`,k,ks,c,ust});}}
+  aday.sort((x,y)=>y.v-x.v);const net=[],gor=new Set();for(const x of aday){const a=x.k+x.ks;if(gor.has(a))continue;gor.add(a);net.push(x);if(net.length>=6)break;}
+  // Site ile İddaa'nın en çok ayrıştığı yerler
+  const ay=[];for(const [k,ks,c,u,a] of V.io?.[m.i]?.g||[]){const o=M.secenek(m,k,ks,c);if(!o)continue;const pi=paysiz([u,a]).p;
+    for(const [y,ps,pi2,or] of [['üst',o.ust,pi[0],u],['alt',o.alt,pi[1],a]])ay.push({f:ps-pi2,yazi:`${SI[k].ad} ${ks==='top'?'toplam':ad(ks==='ev'?m.h:m.a)} ${cz(c)} ${y}`,ps,pi:pi2,or});}
+  ay.sort((x,y)=>y.f-x.f);const K=kaynaklar(m),idd=K.idd;
+  const isr=isaretler(m);
+  return el('div',{class:'wrap'},
+    el('div',{class:'panel'},el('h2',{},'Maçın durumu'),el('p',{style:'font-size:16px'},durumYazi),el('p',{},golYazi),
+      idd?el('p',{class:'muted'},`İddaa'nın dediği (payı ayıklanmış): ${H} ${yz(idd[0])}, beraberlik ${yz(idd[1])}, ${A} ${yz(idd[2])}.`):null,
+      isr.length?el('div',{class:'cipler'},isr.map(x=>el('span',{class:'cip'},x))):null),
+    el('div',{class:'panel'},el('h2',{},'Bilgi ne kadar sağlam?'),el('ul',{style:'list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px'},
+      guven.map(([d,y])=>el('li',{},el('span',{style:`display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:${renk[d]}`}),y)))),
+    el('div',{class:'panel'},el('h2',{},'Beklenen sayılar'),el('div',{class:'kaydir'},el('table',{class:'dar'},
+      el('tr',{},el('th',{},''),el('th',{},H),el('th',{},A),el('th',{},'Toplam'),el('th',{},'Yakın çizgi'),el('th',{},'Son 10, üstte biten'),el('th',{},'Hakem etkisi')),sat)),
+      el('p',{class:'not'},'"Son 10, üstte biten": iki takımın son 10 maçında toplamın bu çizginin üstünde bittiği maç sayısı. Hakem etkisi kart ve faulde, seçili hakemin sayıyı ne kadar değiştirdiği.')),
+    ofs?.every(Boolean)?el('div',{class:'panel'},el('h2',{},'Ofsayt'),el('p',{},ofYazi),el('div',{class:'kaydir'},el('table',{class:'dar'},
+      el('tr',{},el('th',{},'Bu turnuvada maç başı'),el('th',{},'Düştüğü'),el('th',{},'Rakibine düşürdüğü'),el('th',{},'Maçlarında toplam'),el('th',{},'Son 10: düştüğü / düşürdüğü / toplam')),
+      ofs.map((x,i)=>el('tr',{},el('td',{},el('span',{class:'tk'+(i?' d':'')},ad(x.t))),el('td',{},f1(x.f)),el('td',{},el('b',{},f1(x.g))),el('td',{},f1(x.top)),el('td',{class:'muted'},x.s.map(f1).join(' / ')))))),
+      bo?el('p',{},`Bu maçta beklenen: ${H} ${f1(bo.ev)}, ${A} ${f1(bo.dep)}, toplam ${f1(bo.top)}.`):null):null,
+    el('div',{class:'panel'},el('h2',{},'Sitenin en net gördükleri'),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Seçenek'),el('th',{},'Sitenin ihtimali')),
+      net.map(x=>el('tr',{},el('td',{},x.yazi),el('td',{},hucre(x.v,1,yz(x.v))))))),
+      el('p',{class:'not'},'Beklenen sayıya yakın çizgiler arasında sitenin en yüksek ihtimal verdikleri, her sayıdan bir tane. Oranı düşük olabilir; değer için İddaa ile karşılaştırmaya bak.')),
+    ay.length?el('div',{class:'panel'},el('h2',{},'Site İddaa\'dan nerede ayrışıyor?'),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Seçenek'),el('th',{},'Oran'),el('th',{},'İddaa\'nın dediği'),el('th',{},'Sitenin ihtimali'),el('th',{},'Fark')),
+      ay.slice(0,5).map(x=>el('tr',{},el('td',{},x.yazi),el('td',{},el('b',{},f2(x.or))),el('td',{},yz(x.pi)),el('td',{},yz(x.ps)),el('td',{class:x.f>0?'enk':''},`${x.f>0?'+':''}${Math.round(x.f*100)}`))))),
+      el('p',{class:'not'},'Fark, sitenin ihtimali eksi İddaa\'nın payı ayıklanmış ihtimali (puan). Geçmiş karşılaştırmada golde oranlar siteden daha isabetli çıktı; öbür sayılarda karşılaştırma birikiyor (Karne). Fark kendi başına kazanç demek değil.')):null,
+    el('p',{class:'not'},'Bu sayfa öbür bölümlerin özetidir; ayrıntı için Özet, Simüle et, Hakem ve Oranlar bölümlerine bak. Site ihtimal söyler, karar senindir.'));
+}
+// Son 10 maç: takımın kendi sayısı, rakibine yaptırdığı ya da maçtaki toplam (ofsayt taktiğini rakibe yaptırdığı ve toplam gösterir)
+const FORM_YON=[['kendi','Kendi'],['rakip','Rakibine yaptırdığı'],['top','Maç toplamı']];
+function formPanel(m){const k=durum.formStat,yon=durum.formYon;
+  const t=(tid,y)=>{const l=(M.takimMac[tid]||[]).slice(0,10).reverse(),b=M.beklenen(m,k);if(!l.length)return null;const s=M.L[m.l]?.st[k];
+    const uc=x=>{const q=x.h===tid?0:1,a=deger(x,q,k),r=deger(x,1-q,k);return {q,a,r,top:a==null||r==null?null:a+r};};
+    const deg=u=>yon==='rakip'?u.r:yon==='top'?u.top:u.a,lm=s?.Lm??(s?(s.Lh+s.La)/2:null);
+    const bek=b?(yon==='top'?b.top:yon==='rakip'?b[y==='ev'?'dep':'ev']:b[y]):null,lig=lm==null?null:yon==='top'?2*lm:lm;
+    const U=l.map(uc),o=f=>ort(U.map(f).filter(v=>v!=null));
+    return el('div',{class:'panel'},el('h2',{},takimAd(tid,24)),sutun(l.map((x,i)=>{const u=U[i],r=u.q?x.h:x.a,f=deger(x,u.q,'gol')-deger(x,1-u.q,'gol');
+      return {v:deg(u),c:yon==='top'?'top':y,ip:`${kisaTarih(x.t)} ${ad(r)} (${u.q?'deplasman':'ev'}) ${x.gh}-${x.ga}: ${ad(tid)} ${tire(u.a)}, rakibi ${tire(u.r)}, toplam ${tire(u.top)} ${kucuk(k)}`,alt:[arma(r,18),el('span',{class:'gm '+(f>0?'g':f<0?'m':'')},f>0?'G':f<0?'M':'B')]};}),
+      {yaz:String,cizgi:[...(bek!=null?[{v:bek,ad:'Bu maçta beklenen'}]:[]),...(lig!=null?[{v:lig,ad:'Lig ortalaması',c:'ince2'}]:[])]}),
+      el('div',{class:'buyuk'},[['Kendi',o(u=>u.a)],['Rakibine yaptırdığı',o(u=>u.r)],['Maç toplamı',o(u=>u.top)]].map(([a,v],i)=>el('div',{class:'kutu'+(FORM_YON[i][0]===yon?' secili':'')},el('div',{class:'muted'},a),el('b',{},f1(v))))));};
+  return el('section',{class:'wrap dar2'},el('div',{class:'bar'},el('h2',{},'Son 10 maç'),el('select',{id:'formStat','aria-label':'İstatistik',onchange:e=>{durum.formStat=e.target.value;ciz();}},STAT.map(q=>el('option',{value:q.k,selected:q.k===k},q.ad))),
+      el('span',{class:'ikili'},FORM_YON.map(([id,a])=>el('button',{'aria-pressed':String(yon===id),onclick:()=>{durum.formYon=id;ciz();}},a)))),
+    el('div',{class:'iki'},t(m.h,'ev'),t(m.a,'dep')),
+    el('p',{class:'not'},`Soldan sağa eskiden yeniye. Altta rakibin arması ve sonuç: G kazandı, B berabere, M kaybetti. Kutular son maçların ortalaması.${k==='of'?' Ofsayt taktiği yapan takım "Rakibine yaptırdığı" ile görünür: rakipleri ona karşı çok ofsayta düşer; "Maç toplamı" o takımın maçlarında çıkan bütün ofsaytlardır.':''}`));}
+// İddaa bülteni ve İddaa maç sonucu oranının hareketi
+function bultenPanel(m,ekle){
+  const K=kaynaklar(m),i=V.io?.[m.i],h=V.mh?.[m.i],P=[],zaman=x=>new Date(x).toLocaleString('tr-TR',{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  if(i){const r=(a,o,p,biz,dg)=>el('tr',{},el('td',{},a),el('td',{},el('b',{},f2(o))),el('td',{},hucre(p,1,yz(p),'idd')),el('td',{},biz==null?'–':hucre(biz,1,yz(biz))),el('td',{class:'gizle'},dg||'')),y=[];
+    if(i.ms)i.ms.forEach((o,n)=>y.push(r([ad(m.h)+' kazanır','Berabere',ad(m.a)+' kazanır'][n],o,K.idd[n],K.biz?.[n])));
+    if(i.kg){const p=paysiz(i.kg).p,b=kgPay(m);y.push(r('Karşılıklı gol var',i.kg[0],p[0],b),r('Karşılıklı gol yok',i.kg[1],p[1],b==null?null:1-b));}
+    for(const [k,ks,c,u,a] of i.g){const p=paysiz([u,a]).p,s=M.secenek(m,k,ks,c),ne=`${SI[k].ad} ${ks==='top'?'toplam':ad(ks==='ev'?m.h:m.a)} ${cz(c)}`;
+      y.push(r(ne+' üst',u,p[0],s?.ust,el('button',{class:'btn sil',onclick:()=>ekle(k,ks,c,[{ad:'İddaa',u,a}])},'Seçeneklere ekle')),r(ne+' alt',a,p[1],s?.alt));}
+    P.push(el('div',{class:'panel'},el('div',{class:'bar'},el('h2',{},'İddaa bülteni'),i.mb?el('span',{class:'rozet'},i.mb===1?'Tek maç oynanabilir':`En az ${i.mb} maç`):null),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Seçenek'),el('th',{},'Oran'),el('th',{},'Oranın dediği'),el('th',{},'Bu site'),el('th',{class:'gizle'},'')),y)),
+      el('p',{class:'not'},`"Oranın dediği", İddaa'nın payı ayıklandıktan sonra kalan ihtimaldir.${i.ms?` Maç sonucunda İddaa'nın payı %${Math.round(paysiz(i.ms).pay*100)}; pay büyüdükçe aynı ihtimale daha düşük oran verilir.`:''} Son okuma ${V.iz?zaman(V.iz):'bilinmiyor'}; güncel oranı İddaa'da gör.`)));}
+  const g=[['i','İddaa']].filter(([y])=>h?.[y]?.length>1);
+  if(g.length)P.push(el('div',{class:'panel'},el('h2',{},'Maç sonucu oranı nasıl değişti?'),g.map(([y,a])=>el('div',{},el('h3',{style:'margin-bottom:6px'},a),cizgi([[ad(m.h),'ev'],['Berabere','ber'],[ad(m.a),'dep']].map(([q,c],n)=>({ad:q,c,l:[...h[y],[0,...h[y].at(-1).slice(1)]].map(x=>[x[0]?Date.parse(x[0]+'Z'):Math.min(Date.now(),Date.parse(m.t)),x[n+1]])})),{yaz:f2,adim:true,ipX:zaman}))),el('p',{class:'not'},'Oranı düşen sonuç, siteler için daha olası hâle gelmiştir.')));
+  return P;
+}
+function macGor(){
+  const m0=V.m.find(x=>x.i===durum.mac);if(!m0)return el('p',{class:'muted'},'Bu maç listede yok. Maçlar sekmesinden bir maç seç.');
+  const m=macAl(m0),liste=(secimler[m.i]??=[]),c=ciftAd(m.h,m.a),eski=V.d?.[c]||V.h2h[c]||[],isr=isaretler(m);
+  const ekle=(k,kapsam,cizgi,q)=>{let s=liste.find(x=>x.k===k&&x.kapsam===kapsam&&+x.cizgi===+cizgi);if(!s)liste.push(s={k,kapsam,cizgi,oran:[]});if(q)s.oran.push(...q.filter(y=>!s.oran.some(z=>z.ad===y.ad)));else if(!s.oran.length)s.oran.push({ad:'',u:0,a:0});kaydet();ciz();};
+  const ekleGit=(...a)=>{ekle(...a);git('mac',m.i,'oran');};
+  if(m.gh!=null)return el('div',{class:'wrap'},el('div',{class:'afis'},el('div',{class:'ub'},el('span',{},`${V.lig[m.l]} · ${haftaAd(m.w)}`),el('span',{},m0.r?`Hakem ${m0.r}`:'')),karsi(m,`${m.gh}-${m.ga}`,gunAd(m.t))),bitenMac(m0));
+  return el('div',{class:'wrap'},
+    el('div',{class:'afis'},el('div',{class:'ub'},el('span',{},V.lig[m.l]),el('span',{},haftaAd(m.w))),karsi(m,m.x?'–':saat(m.t),m.x?'Ertelendi':gunAd(m.t)),afisIht(m),
+      isr.length?el('div',{class:'cipler'},isr.map(x=>el('span',{class:'cip'},x))):null,
+      el('label',{class:'hakemSec'},el('span',{class:'muted'},'Hakem'),hakemKutu(m0))),
+    el('div',{class:'alt',role:'tablist'},ALT.map(([id,a])=>el('button',{role:'tab','aria-selected':String(id===durum.alt),onclick:()=>{location.hash=`mac/${m.i}/${id}`;}},a))),
+    durum.alt==='sonuc'?sonucGor(m,m0):durum.alt==='simule'?simuleGor(m,ekle):durum.alt==='senaryo'?senaryoGor(m,ekle):durum.alt==='kadro'?kadroBolum(m):durum.alt==='hakem'?hakemBolum(m):durum.alt==='oran'?oranBolum(m,liste,ekle):
+    durum.alt==='gecmis'?[derbiPanel(m,ekleGit),eski.length?el('div',{class:'panel'},el('h2',{},'Aralarındaki son maçlar'),eskiTablo(eski)):null,el('div',{class:'iki'},sonTablo(m.h),sonTablo(m.a))]:
+    [el('div',{class:'iki'},kaynakPanel(m,true),skorPanel(m)),karsilastir(m),formPanel(m),hakemEtki(m),okuma(m),sistemPanel(m,ekleGit)]);
+}
+// Sezon sonu: kalan maçlar 4.000 kez oynatılır
+const SEZON={};
+function sezonPanel(l){
+  const kupa=KUPA_LIG.has(+l),r=SEZON[l]??=sezonSim(V.m.filter(m=>m.l==l&&(!kupa||/^League Stage/.test(m.w))),M)||0;if(!r||!r.kalan)return null;
+  const n=r.T.length,dilim=kupa?[[[0,1],'Birinci'],[[0,8],'İlk 8'],[[0,24],'İlk 24']]:[[[0,1],'Birinci'],[[0,4],'İlk 4'],[[n-3,n],'Son 3']],top=(x,a,b)=>x.yer.slice(a,b).reduce((t,v)=>t+v,0),y=p=>p>=.995?'%99+':p<.005?(p?'<%1':'–'):yz(p);
+  return el('div',{class:'panel'},el('h2',{},kupa?'Lig aşaması nasıl biter?':'Sezon sonu nasıl biter?'),el('div',{class:'kaydir'},el('table',{class:'dar'},
+      el('tr',{},el('th',{},'Takım'),el('th',{},'Maç'),el('th',{},'Puan'),el('th',{},kupa?'Lig aşaması sonu':'Sezon sonu'),dilim.map(d=>el('th',{},d[1]))),
+      r.T.map(x=>el('tr',{},el('td',{},takimAd(x.t)),el('td',{class:'muted'},x.o),el('td',{},x.p),el('td',{},el('b',{},Math.round(x.son))),dilim.map(([[a,b]])=>{const p=top(x,a,b);return el('td',{class:'isi'+(p>.6?' koyu':''),style:`--k:${Math.round(p*100)}`},y(p));}))))),
+    kupa?el('p',{class:'not'},`Lig aşamasının kalan ${r.kalan} maçı 4.000 kez oynatıldı. İlk 8 doğrudan son 16'ya çıkar, 9-24 arası play-off oynar, 25. ve sonrası elenir. Puan eşitliğinde UEFA'nın sıralama kuralları hesapta yok, yalnız averaj ve atılan gol var.`):el('p',{class:'not'},`Kalan ${r.kalan} maç 4.000 kez oynatıldı; "sezon sonu" ortalama puandır. Geçen sezonun ortasında denendi, verdiği ihtimaller tuttu. Puan silme cezaları, ikili averaj ve play-off maçları hesapta yok.`));
+}
+function ligler(){
+  const ids=Object.keys(M.L);durum.ligSec??=ids.includes('203')?'203':ids[0];
+  const st=M.L[durum.ligSec].st[durum.ligStat],sat=Object.entries(st.T).map(([id,t])=>({id,n:t.n,f:t.f/t.n,g:t.g/t.n})).sort((x,y)=>y[durum.ligSira]-x[durum.ligSira]);
+  const bas=(k,y)=>el('th',{'data-sira':k,tabindex:0,onclick:()=>{durum.ligSira=k;ciz();},onkeydown:e=>{if(e.key==='Enter'){durum.ligSira=k;ciz();}}},y+(durum.ligSira===k?' ▾':''));
+  return el('div',{class:'wrap'},
+    el('div',{class:'bar'},
+      el('select',{id:'ligSec','aria-label':'Lig',onchange:e=>{durum.ligSec=e.target.value;ciz();}},ids.map(id=>el('option',{value:id,selected:id==durum.ligSec},V.lig[id]))),
+      el('select',{id:'ligStat','aria-label':'İstatistik',onchange:e=>{durum.ligStat=e.target.value;ciz();}},STAT.map(s=>el('option',{value:s.k,selected:s.k===durum.ligStat},s.ad))),
+      el('span',{class:'muted num'},`${M.L[durum.ligSec].mac.length} maç · lig ortalaması: ev ${f1(st.Lh)}, deplasman ${f1(st.La)}`)),
+    el('div',{class:'panel'},el('h2',{},`${V.lig[durum.ligSec]}: ${kucuk(durum.ligStat)} haritası`),sacilim(sat.map(q=>({x:q.f,y:q.g,n:arma(q.id,30),ip:`${ad(q.id)}: yaptığı ${f2(q.f)}, rakibine yaptırdığı ${f2(q.g)}`})),{xAd:'Yaptığı',yAd:'Rakibine yaptırdığı',ox:ort(sat.map(q=>q.f)),oy:ort(sat.map(q=>q.g))}),el('p',{class:'not'},'Sağdaki takım çok yapar, yukarıdaki takım rakibine çok yaptırır. Kesik çizgiler lig ortalamasıdır. Armaya dokununca sayıları çıkar.')),
+    el('div',{class:'panel'},el('div',{class:'kaydir'},el('table',{},
+      el('tr',{},el('th',{},'Takım'),el('th',{},'Maç'),bas('f','Yaptığı (maç başı)'),bas('g','Rakibine yaptırdığı (maç başı)')),
+      sat.map((s,i)=>el('tr',{class:i<3?'vurgu':''},el('td',{},takimAd(s.id)),el('td',{},s.n),el('td',{},hucre(s.f,Math.max(...sat.map(q=>q.f)),f2(s.f))),el('td',{},hucre(s.g,Math.max(...sat.map(q=>q.g)),f2(s.g))))))),
+      el('p',{class:'not'},'Ofsaytta "rakibine yaptırdığı" sütunu ofsayt taktiği yapan takımları gösterir: rakipleri o takıma karşı maç başına bu kadar ofsayta düşmüş. Sütun başlığına dokununca sıralama değişir.')),sezonPanel(durum.ligSec));
+}
+let cizSira=0;
+function ciz(){clearTimeout(cizSira);cizSira=setTimeout(ciz2,0);} // oran yazarken Tab ile geçilen kutu odağını yitirmesin
+function ciz2(){
+  if(!V)return;
+  const ust=durum.sekme==='mac'?'tarama':durum.sekme;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.sekme===ust||b.dataset.sekme==='daha'&&['karne','kupon','sistem','ligler','veri'].includes(ust)));
+  const odak=document.activeElement?.id,E={veri:veriSayfa,mac:macGor,sistem:sistemim,derbi:derbiler,hakem:hakemler,ligler,oyuncu:oyuncular,karne,kupon:kuponlarim,daha:dahaSayfa};
+  $('#icerik').replaceChildren(...[durum.sekme==='veri'?null:veriUyari(),(E[durum.sekme]||tarama)()].filter(Boolean));
+  const s=$('.alt'),a=s?.querySelector('[aria-selected=true]');if(a)s.scrollLeft=a.offsetLeft-s.offsetLeft-(s.clientWidth-a.offsetWidth)/2; // açık bölüm şeritte görünsün
+  if(odak)document.getElementById(odak)?.focus();
+}
+// Adres: #mac/<no>/<bölüm>, #hakem/<ad>, #derbi … Telefonun geri tuşu böylece bir önceki ekrana döner.
+function adres(){const [a,b,c]=location.hash.slice(1).split('/');durum.sekme=a||'tarama';
+  if(a==='mac'){if(durum.mac!==+b){durum.sen='';durum.senYan='';}durum.mac=+b;durum.alt=ALT.some(x=>x[0]===c)?c:'ozet';}if(a==='hakem')durum.hakem=b?decodeURIComponent(b):null;if(a==='oyuncu')durum.oyuncu=b||null;ciz();}
+if(typeof document!=='undefined'){
+  document.querySelectorAll('nav button,#guncel').forEach(b=>b.addEventListener('click',()=>git(b.dataset.sekme)));
+  addEventListener('hashchange',adres);ipucuKur();
+  fetch('veri.json').then(r=>r.json()).then(v=>{hakemAd=hakemBirlestir(v);V=v;M=kur(v);G=gecmis(v);S=senaryoKur(v.m,M);kasaOturum();
+    const gu=$('#guncel');gu.textContent=`Güncellendi: ${once(v.g)}`;gu.className=tazelik();gu.title='Veri durumu ve güncelleme';adres();
+  }).catch(e=>{$('#guncel').textContent='Veri yüklenemedi: '+e.message;});
+}
+</script>
