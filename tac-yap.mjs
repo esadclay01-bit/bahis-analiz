@@ -62,9 +62,10 @@ for (const k of ['ti', 'gk']) duz[k] = !sin[k].iyi;
 
 // Takım tablosu
 const tk = {}, ligOzet = {};
-for (const x of tm) { (tk[x[2]] ??= { l: x[1], s: [] }).s.push(x); }
-for (const [tid, o] of Object.entries(tk)) { const s = o.s.slice(-SON);
-  tk[tid] = { l: o.l, n: s.length, ti: [ort(s.map(x => x[4])), ort(s.map(x => x[5]))].map(v => +v.toFixed(1)), gk: [ort(s.map(x => x[6])), ort(s.map(x => x[7]))].map(v => +v.toFixed(1)), son: s.slice(-6).map(x => [x[4] + x[5], x[6] + x[7]]) }; }
+const grup = {};   // lig → takım → maçları (kupadaki sayılar ülke liginden ayrı tutulur)
+for (const x of tm) ((grup[x[1]] ??= {})[x[2]] ??= []).push(x);
+for (const [lig, takimlar] of Object.entries(grup)) for (const [tid, tum] of Object.entries(takimlar)) { const s = tum.slice(-SON);
+  (tk[lig] ??= {})[tid] = { n: s.length, ti: [ort(s.map(x => x[4])), ort(s.map(x => x[5]))].map(v => +v.toFixed(1)), gk: [ort(s.map(x => x[6])), ort(s.map(x => x[7]))].map(v => +v.toFixed(1)), son: s.slice(-5).map(x => [x[4] + x[5], x[6] + x[7]]) }; }
 for (const m of bitti) { if (!es.has(m.i)) continue; const o = ligOzet[m.l] ??= { n: 0, ti: 0, gk: 0, son: 0 }, r = es.get(m.i).r; o.n++; o.ti += r[4] + r[5]; o.gk += r[6] + r[7]; o.son = Math.max(o.son, Date.parse(m.t)); }
 for (const o of Object.values(ligOzet)) { o.ti = +(o.ti / o.n).toFixed(1); o.gk = +(o.gk / o.n).toFixed(1); o.son = new Date(o.son).toISOString().slice(0, 10); }
 
@@ -76,7 +77,7 @@ for (const m of V.m) { if (m.gh != null || m.x || Date.parse(m.t) < simdi || Dat
 mac.sort((a, b) => a.t < b.t ? -1 : 1);
 
 fs.writeFileSync(cikis, JSON.stringify({ g: D.g, n: tm.length / 2, es: `${es.size}/${rows.length}`, sin, lig: ligOzet, tk, mac }));
-console.log(`tac.json: ${es.size}/${rows.length} maç eşleşti, ${Object.keys(tk).length} takım, ${mac.length} yaklaşan maç`);
+console.log(`tac.json: ${es.size}/${rows.length} maç eşleşti, ${Object.values(tk).reduce((a, o) => a + Object.keys(o).length, 0)} takım-lig, ${mac.length} yaklaşan maç`);
 console.log('sınama', JSON.stringify(sin));
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) tacYap();

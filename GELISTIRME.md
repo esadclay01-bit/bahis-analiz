@@ -78,7 +78,7 @@ Ayrıca: Portekiz ve İspanya 2. Lig eklendi (15 lig), lig seçme ekranı, hafta
 - Bu dosyadaki eski notlarda geçen "bahis siteleri" karşılaştırmaları geçmiş sınamalardır; yeniden yapılmayacak.
 
 ## 17 Aralık 2026, Taç atışı ve kale vuruşu
-- API-Football bu iki sayıyı vermiyor. Kaynak SofaScore, Apify'ın `scrapesage/sofascore-scraper` aracıyla (maç başı ~0,002 dolar; 15 lig ilk dolum ~2,5 dolar). Araç her ligin son ~9 turunu verir, bu yüzden elle güncellenir (otomatik değil, para harcar).
+- API-Football bu iki sayıyı vermiyor. Kaynak SofaScore, Apify'ın `scrapesage/sofascore-scraper` aracıyla (maç başı ~0,002 dolar; 15 lig ilk dolum ~2,5 dolar, üç kupa ~0,5 dolar (SofaScore no: Şampiyonlar Ligi 7, Avrupa Ligi 679, Konferans Ligi 17015)). Araç her ligin son ~9 turunu verir, bu yüzden elle güncellenir (otomatik değil, para harcar).
 - `tac-al.mjs <Apify veri kümesi adresi>` → `veri/tac-kale.json` (aynı maç iki kez yazılmaz, depoya konur). `tac-yap.mjs` → `site/tac.json` (her sayfa yapımında `sayfa-yap.mjs` çalıştırır). Maçlar API-Football maçlarıyla ad + saatle eşlenir (`iddaa.mjs` → `esle`).
 - Hesap: takımın yaptığı × rakibin yaptırdığı ÷ lig ortalaması, son 12 maç, az maç lig ortalamasına çekilir. Her maç kendinden önceki maçlarla sınanır; lig ortalamasını geçmeyen istatistikte sayfa beklenen olarak lig ortalamasını gösterir ve bunu yazar.
 - İlk sınama (851 maç): taç atışında model iyi (hata 6,03, lig ortalaması 6,45); kale vuruşunda iyi değil (3,24, lig ortalaması 3,14), bu yüzden kale vuruşu beklenen lig ortalamasıdır.
