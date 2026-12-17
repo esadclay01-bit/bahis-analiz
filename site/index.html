@@ -1052,7 +1052,7 @@ function sezonPanel(l){
 }
 function ligler(){
   const ids=Object.keys(M.L);durum.ligSec??=ids.includes('203')?'203':ids[0];
-  const st=M.L[durum.ligSec].st[durum.ligStat],sat=Object.entries(st.T).map(([id,t])=>({id,n:t.n,f:t.f/t.n,g:t.g/t.n})).sort((x,y)=>y[durum.ligSira]-x[durum.ligSira]);
+  const st=M.L[durum.ligSec].st[durum.ligStat],sat=Object.entries(st.T).map(([id,t])=>({id,n:t.n,f:t.f/t.n,g:t.g/t.n,t:(t.f+t.g)/t.n})).sort((x,y)=>y[durum.ligSira]-x[durum.ligSira]);
   const bas=(k,y)=>el('th',{'data-sira':k,tabindex:0,onclick:()=>{durum.ligSira=k;ciz();},onkeydown:e=>{if(e.key==='Enter'){durum.ligSira=k;ciz();}}},y+(durum.ligSira===k?' ▾':''));
   return el('div',{class:'wrap'},
     el('div',{class:'bar'},
@@ -1061,8 +1061,8 @@ function ligler(){
       el('span',{class:'muted num'},`${M.L[durum.ligSec].mac.length} maç · lig ortalaması: ev ${f1(st.Lh)}, deplasman ${f1(st.La)}`)),
     el('div',{class:'panel'},el('h2',{},`${V.lig[durum.ligSec]}: ${kucuk(durum.ligStat)} haritası`),sacilim(sat.map(q=>({x:q.f,y:q.g,n:arma(q.id,30),ip:`${ad(q.id)}: yaptığı ${f2(q.f)}, rakibine yaptırdığı ${f2(q.g)}`})),{xAd:'Yaptığı',yAd:'Rakibine yaptırdığı',ox:ort(sat.map(q=>q.f)),oy:ort(sat.map(q=>q.g))}),el('p',{class:'not'},'Sağdaki takım çok yapar, yukarıdaki takım rakibine çok yaptırır. Kesik çizgiler lig ortalamasıdır. Armaya dokununca sayıları çıkar.')),
     el('div',{class:'panel'},el('div',{class:'kaydir'},el('table',{},
-      el('tr',{},el('th',{},'Takım'),el('th',{},'Maç'),bas('f','Yaptığı (maç başı)'),bas('g','Rakibine yaptırdığı (maç başı)')),
-      sat.map((s,i)=>el('tr',{class:i<3?'vurgu':''},el('td',{},takimAd(s.id)),el('td',{},s.n),el('td',{},hucre(s.f,Math.max(...sat.map(q=>q.f)),f2(s.f))),el('td',{},hucre(s.g,Math.max(...sat.map(q=>q.g)),f2(s.g))))))),
+      el('tr',{},el('th',{},'Takım'),el('th',{},'Maç'),bas('f','Yaptığı (maç başı)'),bas('g','Rakibine yaptırdığı (maç başı)'),bas('t','Toplam (maç başı)')),
+      sat.map((s,i)=>el('tr',{class:i<3?'vurgu':''},el('td',{},takimAd(s.id)),el('td',{},s.n),el('td',{},hucre(s.f,Math.max(...sat.map(q=>q.f)),f2(s.f))),el('td',{},hucre(s.g,Math.max(...sat.map(q=>q.g)),f2(s.g))),el('td',{},hucre(s.t,Math.max(...sat.map(q=>q.t)),f2(s.t))))))),
       el('p',{class:'not'},'Ofsaytta "rakibine yaptırdığı" sütunu ofsayt taktiği yapan takımları gösterir: rakipleri o takıma karşı maç başına bu kadar ofsayta düşmüş. Sütun başlığına dokununca sıralama değişir.')),sezonPanel(durum.ligSec));
 }
 let cizSira=0;
