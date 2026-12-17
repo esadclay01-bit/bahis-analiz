@@ -76,3 +76,10 @@ Ayrıca: Portekiz ve İspanya 2. Lig eklendi (15 lig), lig seçme ekranı, hafta
 - Kanal sahibinin isteği: Türkiye'de yasa dışı bahis sitelerine yönlendirme sayılabilecek her şey çıktı. API-Football'un `/odds` (yurt dışı bahis siteleri) sorgusu artık yapılmıyor; sayfada "Maç sonucu, site site", servis oranları, oran hareketi, karnedeki "Bahis siteleri" satırı kaldırıldı. Oran yalnız İddaa'dan (`iddaa.mjs`).
 - Karne kapanış oranı İddaa'dan (`oi`, `wi`); eski kayıtlardaki `o`, `ws` silinir. `veri/oran-gecmis.json` depodan çıkarıldı.
 - Bu dosyadaki eski notlarda geçen "bahis siteleri" karşılaştırmaları geçmiş sınamalardır; yeniden yapılmayacak.
+
+## 17 Aralık 2026, Taç atışı ve kale vuruşu
+- API-Football bu iki sayıyı vermiyor. Kaynak SofaScore, Apify'ın `scrapesage/sofascore-scraper` aracıyla (maç başı ~0,002 dolar; 15 lig ilk dolum ~2,5 dolar). Araç her ligin son ~9 turunu verir, bu yüzden elle güncellenir (otomatik değil, para harcar).
+- `tac-al.mjs <Apify veri kümesi adresi>` → `veri/tac-kale.json` (aynı maç iki kez yazılmaz, depoya konur). `tac-yap.mjs` → `site/tac.json` (her sayfa yapımında `sayfa-yap.mjs` çalıştırır). Maçlar API-Football maçlarıyla ad + saatle eşlenir (`iddaa.mjs` → `esle`).
+- Hesap: takımın yaptığı × rakibin yaptırdığı ÷ lig ortalaması, son 12 maç, az maç lig ortalamasına çekilir. Her maç kendinden önceki maçlarla sınanır; lig ortalamasını geçmeyen istatistikte sayfa beklenen olarak lig ortalamasını gösterir ve bunu yazar.
+- İlk sınama (851 maç): taç atışında model iyi (hata 6,03, lig ortalaması 6,45); kale vuruşunda iyi değil (3,24, lig ortalaması 3,14), bu yüzden kale vuruşu beklenen lig ortalamasıdır.
+- Güncelleme: "taç ve kale güncelle" denir; Claude seçilen ligleri Apify'da çalıştırır, `tac-al.mjs` ile ekler, `git push` ile yayınlar.

@@ -179,6 +179,7 @@ th.gizle,td.gizle{display:none}
     <button role="tab" data-sekme="tarama" aria-selected="true">Maçlar</button>
     <button role="tab" data-sekme="derbi" aria-selected="false">Derbiler</button>
     <button role="tab" data-sekme="hakem" aria-selected="false">Hakemler</button>
+    <button role="tab" data-sekme="tac" aria-selected="false">Taç/Kale</button>
     <button role="tab" data-sekme="oyuncu" aria-selected="false">Oyuncular</button>
     <button role="tab" data-sekme="karne" class="genis" aria-selected="false">Karne</button>
     <button role="tab" data-sekme="kupon" class="genis" aria-selected="false">Kuponlarım</button>
@@ -396,6 +397,36 @@ function hakemEtki(m){
     h?el('ul',{class:'okuma'},cumle):el('p',{class:'muted',style:'margin:0'},m.r?`${m.r} için kayıtlı maç yok; ortalama bir hakem sayıldı.`:'Yukarıdan hakemi seçince bu sayılar hakeme göre yeniden hesaplanır.'),
     el('div',{class:'kaydir'},el('table',{class:'dar'},tablo('kart'),tablo('fa'))),
     el('p',{class:'not'},h?'Hakemin farkı olduğu gibi değil, küçültülerek eklenir: geçmişte bir hakemin farkının yalnız bir bölümü sonraki maçlarında sürdü. Maç sayısı arttıkça etkisi büyür.':'Beklenen, takımın kendi ortalaması ile rakibinin yaptırdığının birlikte hesabıdır.',derbiMi(m)?' Derbi olduğu için aralarındaki eski maçlar da içinde.':''));
+}
+
+// ---- Taç atışı ve kale vuruşu ----
+// Bu iki sayı API-Football'da yok; SofaScore'dan elle güncellenir (tac-al.mjs). Sayfa güncelleme tarihini lig lig gösterir.
+const TAC={ti:'Taç atışı',gk:'Kale vuruşu'};
+const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),p=.3989423*Math.exp(-z*z/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;};
+const ustOlas=(mu,s,c)=>1-Phi((c-mu)/s);
+function tacKutu(T,k,mu){
+  if(!mu)return el('span',{class:'muted'},'takımın maçı yetmiyor');
+  const top=mu[0]+mu[1],s=T.sin[k].sdTop,c=Math.floor(top)+.5;
+  return el('div',{},el('b',{},f1(top)),el('span',{class:'muted'},` (${f1(mu[0])} + ${f1(mu[1])})`),
+    el('div',{class:'muted fark'},[c-1,c,c+1].map(l=>`${cz(l)} üst ${yz(ustOlas(top,s,l))}`).join(' · ')));
+}
+function tacKale(){
+  const T=ekAl('tac.json');if(!T)return yukleniyor(T);
+  const ligler=Object.keys(T.lig).sort((x,y)=>(V.lig[x]||'').localeCompare(V.lig[y]||'','tr')),L=ligler.includes(durum.tacLig)?durum.tacLig:ligler.find(x=>T.mac.some(m=>m.l==x))||ligler[0],k=durum.tacStat||'ti';
+  const takimlar=Object.entries(T.tk).filter(([,o])=>o.l==L).sort((x,y)=>y[1][k][0]-x[1][k][0]),en=Math.max(1,...takimlar.flatMap(([,o])=>o[k])),yaklasan=T.mac.filter(m=>m.l==L),o=T.lig[L];
+  const tarih=s=>new Date(s+'T12:00:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
+  return el('div',{class:'wrap'},
+    el('div',{class:'bar'},el('select',{id:'tacLig','aria-label':'Lig',onchange:e=>{durum.tacLig=e.target.value;ciz();}},ligler.map(x=>el('option',{value:x,selected:x==L},V.lig[x]||x))),
+      el('select',{id:'tacStat','aria-label':'İstatistik',onchange:e=>{durum.tacStat=e.target.value;ciz();}},Object.entries(TAC).map(([x,a])=>el('option',{value:x,selected:x==k},a))),
+      el('span',{class:'muted num'},`${o.n} maç kayıtlı · son kayıtlı maç ${tarih(o.son)} · maç başı toplam: taç ${f1(o.ti)}, kale vuruşu ${f1(o.gk)}`)),
+    el('div',{class:'panel'},el('h2',{},`${V.lig[L]}: yaklaşan maçlar`),
+      yaklasan.length?el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Maç'),el('th',{},`${TAC[k]} (beklenen toplam)`)),
+        yaklasan.slice(0,40).map(m=>el('tr',{},el('td',{},el('div',{},takimAd(m.h,16)),el('div',{},takimAd(m.a,16)),el('div',{class:'muted fark'},`${kisaTarih(m.t)} ${saat(m.t)}`)),el('td',{},tacKutu(T,k,m[k])))))):el('p',{class:'muted'},'Bu ligde yaklaşan maç yok ya da takımların kayıtlı maçı yetmiyor.'),
+      el('p',{class:'not'},T.sin[k].iyi?`Beklenen: takımın yaptığı ile rakibinin yaptırdığı birleşir. Kendinden önceki maçlarla ${T.sin[k].n} maçta sınandı: ortalama hata ${f1(T.sin[k].mae)}, lig ortalamasını kullansaydık ${f1(T.sin[k].taban)}. Üst yüzdesi, toplamın çizgiyi geçme ihtimalidir.`:`Sınamada (${T.sin[k].n} maç) takım farkı lig ortalamasını geçemedi (hata ${f1(T.sin[k].mae)}, lig ortalaması ${f1(T.sin[k].taban)}); bu yüzden beklenen lig ortalamasıdır. Aşağıdaki takım ortalamaları yalnız bilgidir. Maç biriktikçe yeniden sınanır.`)),
+    el('div',{class:'panel'},el('h2',{},`${V.lig[L]}: takımlar, ${TAC[k].toLocaleLowerCase('tr')} (maç başı)`),
+      el('div',{class:'kaydir'},el('table',{},el('tr',{},el('th',{},'Takım'),el('th',{},'Maç'),el('th',{},'Yaptığı'),el('th',{},'Rakibine yaptırdığı'),el('th',{class:'gizle'},'Son maçlar (toplam)')),
+        takimlar.map(([id,t])=>el('tr',{},el('td',{},takimAd(id)),el('td',{},t.n),el('td',{},hucre(t[k][0],en,f1(t[k][0]))),el('td',{},hucre(t[k][1],en,f1(t[k][1]))),el('td',{class:'gizle'},minik(t.son.map(x=>x[k=='ti'?0:1]))))))),
+      el('p',{class:'not'},'Kaynak SofaScore. Veri kendiliğinden güncellenmez; taç ve kale vuruşuna bakacağın zaman Claude\'a "taç ve kale güncelle" demen yeter. Her takımın en çok son 12 maçı sayılır.')));
 }
 
 // ---- Hakemler ----
@@ -1040,7 +1071,7 @@ function ciz2(){
   if(!V)return;
   const ust=durum.sekme==='mac'?'tarama':durum.sekme;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.sekme===ust||b.dataset.sekme==='daha'&&['karne','kupon','sistem','ligler','veri'].includes(ust)));
-  const odak=document.activeElement?.id,E={veri:veriSayfa,mac:macGor,sistem:sistemim,derbi:derbiler,hakem:hakemler,ligler,oyuncu:oyuncular,karne,kupon:kuponlarim,daha:dahaSayfa};
+  const odak=document.activeElement?.id,E={veri:veriSayfa,mac:macGor,sistem:sistemim,derbi:derbiler,hakem:hakemler,tac:tacKale,ligler,oyuncu:oyuncular,karne,kupon:kuponlarim,daha:dahaSayfa};
   $('#icerik').replaceChildren(...[durum.sekme==='veri'?null:veriUyari(),(E[durum.sekme]||tarama)()].filter(Boolean));
   const s=$('.alt'),a=s?.querySelector('[aria-selected=true]');if(a)s.scrollLeft=a.offsetLeft-s.offsetLeft-(s.clientWidth-a.offsetWidth)/2; // açık bölüm şeritte görünsün
   if(odak)document.getElementById(odak)?.focus();
