@@ -183,6 +183,7 @@ th.gizle,td.gizle{display:none}
     <button role="tab" data-sekme="oyuncu" aria-selected="false">Oyuncular</button>
     <button role="tab" data-sekme="karne" class="genis" aria-selected="false">Karne</button>
     <button role="tab" data-sekme="kupon" class="genis" aria-selected="false">Kuponlarım</button>
+    <button role="tab" data-sekme="kasa" class="genis" aria-selected="false">Kasa</button>
     <button role="tab" data-sekme="sistem" class="genis" aria-selected="false">Sistemim</button>
     <button role="tab" data-sekme="ligler" class="genis" aria-selected="false">Ligler</button>
     <button role="tab" data-sekme="daha" class="dardaki" aria-selected="false">Daha</button>
@@ -563,19 +564,19 @@ const kasa=()=>saklanan(KASA,null),acikVeri=()=>({arsiv:saklanan('arsiv',null),k
 async function anahtarYap(sifre,tuz){const h=await crypto.subtle.importKey('raw',new TextEncoder().encode(sifre),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:tuz,iterations:310000,hash:'SHA-256'},h,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);}
 let yazSirasi=Promise.resolve();
-const kasaYaz=()=>{if(!kasaAnahtar)return yazSirasi;const icerik={arsiv,kuponlar:arsiv?kuponlar.filter(b=>!String(b.id).startsWith('a')):kuponlar},k=kasa(),a=kasaAnahtar;
+const kasaYaz=()=>{if(!kasaAnahtar)return yazSirasi;const icerik={arsiv,kuponlar:arsiv?kuponlar.filter(b=>!String(b.id).startsWith('a')):kuponlar,strateji},k=kasa(),a=kasaAnahtar;
   return yazSirasi=yazSirasi.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),v=await crypto.subtle.encrypt({name:'AES-GCM',iv},a,new TextEncoder().encode(JSON.stringify(icerik)));
     sakla(KASA,{tuz:k.tuz,iv:b64(iv),v:b64(v)});localStorage.removeItem('arsiv');localStorage.removeItem('kuponlar');});};
 const kuponKaydet=kasaYaz;
 async function kasaAc(sifre,yeni){let k=kasa();
   if(yeni){const tuz=crypto.getRandomValues(new Uint8Array(16));k={tuz:b64(tuz)};sakla(KASA,k);kasaAnahtar=await anahtarYap(sifre,tuz);({arsiv,kuponlar}=acikVeri());await kasaYaz();}
-  else{const a=await anahtarYap(sifre,b64c(k.tuz));const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64c(k.iv)},a,b64c(k.v))));kasaAnahtar=a;arsiv=d.arsiv;kuponlar=d.kuponlar||[];}
+  else{const a=await anahtarYap(sifre,b64c(k.tuz));const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64c(k.iv)},a,b64c(k.v))));kasaAnahtar=a;arsiv=d.arsiv;kuponlar=d.kuponlar||[];strateji={...STRATEJI_ILK,...d.strateji};}
   sessionStorage.setItem('kasaAnahtar',b64(await crypto.subtle.exportKey('raw',kasaAnahtar)));analizHafiza=null;arsivKur();}
-function kasaKilitle(){kasaAnahtar=null;arsiv=null;arsivOz=null;kuponlar=[];analizHafiza=null;sessionStorage.removeItem('kasaAnahtar');}
+function kasaKilitle(){strateji={...STRATEJI_ILK};simHafiza={};kasaAnahtar=null;arsiv=null;arsivOz=null;kuponlar=[];analizHafiza=null;sessionStorage.removeItem('kasaAnahtar');}
 // Sayfa yenilenince aynı sekmede kilit açık kalır
 async function kasaOturum(){const r=sessionStorage.getItem('kasaAnahtar'),k=kasa();if(!r||!k?.v)return;
   try{const a=await crypto.subtle.importKey('raw',b64c(r),'AES-GCM',true,['encrypt','decrypt']);const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64c(k.iv)},a,b64c(k.v))));
-    kasaAnahtar=a;arsiv=d.arsiv;kuponlar=d.kuponlar||[];analizHafiza=null;arsivKur();ciz();}catch{sessionStorage.removeItem('kasaAnahtar');}}
+    kasaAnahtar=a;arsiv=d.arsiv;kuponlar=d.kuponlar||[];strateji={...STRATEJI_ILK,...d.strateji};analizHafiza=null;arsivKur();ciz();}catch{sessionStorage.removeItem('kasaAnahtar');}}
 function kilitEkrani(){const yeni=!kasa()?.v;
   const gonder=async e=>{e.preventDefault();const s1=$('#kasaS1').value,s2=yeni?$('#kasaS2').value:s1;
     if(s1.length<4){durum.kasaMesaj='Şifre en az 4 karakter olmalı.';ciz();return;}if(s1!==s2){durum.kasaMesaj='İki şifre aynı değil.';ciz();return;}
@@ -688,7 +689,108 @@ function oynadim(m,sec){ // Oranlar bölümündeki seçenekten bahis kaydı
       kuponlar.push({id:Date.now(),mac:m.i,k:sec.k,kapsam:sec.kapsam,cz:+sec.cizgi,yon:a.yon,oran:+a.oran,tutar:+a.tutar,t:new Date().toISOString(),sis:sistemBul(u,sec.k,sec.kapsam,a.yon)});kuponKaydet();delete sec.ac;kaydet();durum.kupMesaj='Bahis eklendi.';git('kupon');}},'Kaydet'),
     el('button',{class:'btn sil',onclick:()=>{delete sec.ac;ciz();}},'Vazgeç'));
 }
-function dahaSayfa(){return el('div',{class:'gun'},[['karne','Karne','Sitenin dedikleri tuttu mu?'],['kupon','Kuponlarım','Oynadıkların ve hangi sistemden geldiği'],['sistem','Sistemim','Dört bahis sistemi ve eşikleri'],['ligler','Ligler','Takımların ortalamaları, lig lig'],['veri','Veri durumu','Ne zaman güncellendi, eksik var mı, şimdi güncelle']].map(([id,a,b])=>el('button',{class:'mac',onclick:()=>git(id)},el('span',{class:'ad'},a),el('span',{class:'muted'},b))));}
+function dahaSayfa(){return el('div',{class:'gun'},[['karne','Karne','Sitenin dedikleri tuttu mu?'],['kupon','Kuponlarım','Oynadıkların ve hangi sistemden geldiği'],['kasa','Kasa','Ne kadar basayım, kasam ne olur (yalnız sen)'],['sistem','Sistemim','Dört bahis sistemi ve eşikleri'],['ligler','Ligler','Takımların ortalamaları, lig lig'],['veri','Veri durumu','Ne zaman güncellendi, eksik var mı, şimdi güncelle']].map(([id,a,b])=>el('button',{class:'mac',onclick:()=>git(id)},el('span',{class:'ad'},a),el('span',{class:'muted'},b))));}
+// ---- Kasa: yalnız kendin için. Kuponlarım şifresiyle açılır; ayarlar aynı şifreli kasada durur, depoya gitmez ----
+// Sayfa girilen sayılarla formülü hesaplar; hangi maça basılacağını seçmez.
+const STRATEJI_ILK={kasa:0,pay:.25,tek:.02,gun:.06,hata:3};
+let strateji={...STRATEJI_ILK};
+const kelly=(p,o)=>o>1?Math.max(0,(p*o-1)/(o-1)):0; // kasanın en hızlı büyüdüğü pay
+const yz1=x=>'%'+(x*100).toFixed(1).replace('.',',');
+// İddaa'nın oranlara koyduğu ortalama pay: karnedeki son oranlardan
+function iddaaPay(K){const s=[],w=[];for(const k of Object.values(K||{})){for(const v of Object.values(k.oi||{})){const m=marj(v[1],v[2]);if(m&&m.marj>0&&m.marj<.5)s.push(m.marj);}
+    if(k.wi?.every(x=>x>1)){const t=k.wi.reduce((a,x)=>a+1/x,0)-1;if(t>0&&t<.5)w.push(t);}}
+  return {s:ort(s),ns:s.length,w:ort(w),nw:w.length};}
+// Basit tohumlu rastgele sayı: aynı veriyle her açılışta aynı sonuç
+const tohum=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+// Geçmiş kuponların getirilerini (net / tutar) rastgele sırayla tekrar oynatır; her bahiste kasanın "f" kadarı basılır
+function kasaSim(r,f,{bahis=500,yol=2000}={}){const R=tohum(7),son=[],dus=[],izler=[];const adim=10;
+  for(let y=0;y<yol;y++){let k=1,tepe=1,dd=0;const iz=y<yol?[1]:null;
+    for(let i=1;i<=bahis;i++){k*=1+f*r[Math.floor(R()*r.length)];if(k>tepe)tepe=k;else dd=Math.max(dd,1-k/tepe);if(i%adim===0)iz.push(k);}
+    son.push(k);dus.push(dd);izler.push(iz);}
+  const yuzde=(l,q)=>{const s=[...l].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(q*s.length))];};
+  const egri=q=>izler[0].map((_,j)=>[j*adim,yuzde(izler.map(z=>z[j]),q)]);
+  return {kotu:yuzde(son,.05),orta:yuzde(son,.5),iyi:yuzde(son,.95),dd:yuzde(dus,.5),alti:son.filter(x=>x<1).length/yol,yari:son.filter(x=>x<.5).length/yol,egri:()=>({kotu:egri(.05),orta:egri(.5),iyi:egri(.95)})};}
+let simHafiza={};
+// Şans testi: ortalama getiri, dağılım, t ve kanıt için gereken kupon sayısı
+function sansTest(r){const n=r.length;if(n<2)return null;const m=ort(r),sd=Math.sqrt(r.reduce((a,x)=>a+(x-m)**2,0)/(n-1)),t=sd?m/(sd/Math.sqrt(n)):0;
+  return {n,m,sd,t,gerek:m>0?Math.ceil((2.33*sd/m)**2):null};}
+const sansYorum=s=>!s?'–':s.t>=2.33?'Şansla açıklamak zor: gerçek üstünlük işareti':s.t>=1?'Artıda ama şanstan ayrılmıyor':s.t>-1?'Şanstan ayırt edilemiyor':s.t>-2.33?'Ekside, şans da olabilir':'Kayıp şanstan değil: bu türde oran senin aleyhine';
+function kasaSayfa(){
+  if(!kasaAnahtar)return el('div',{class:'wrap'},el('div',{class:'panel'},el('h2',{},'Kasa'),el('p',{style:'margin:0'},'Bu sayfa yalnız senin için. Kuponlarım\'ın şifresiyle açılır, ayarların da kuponlarınla aynı şifreli yerde durur.')),kilitEkrani());
+  const K=ekAl('karne.json')||undefined,S=strateji,T=tumKuponlar(K),pay=iddaaPay(K);
+  const ayar=(a,v)=>{S[a]=v;kasaYaz();simHafiza={};ciz();};
+  const sayi=(id,a,{carp=1,adim='1',min='0',genis='kisa'}={})=>el('input',{class:genis,id,type:'number',step:adim,min,value:S[a]?+(S[a]*carp).toFixed(2):'',onchange:e=>ayar(a,(+e.target.value||0)/carp)});
+  // 1. Kasa ayarları
+  const ayarlar=el('div',{class:'panel'},el('h2',{},'Kasan ve kuralların'),
+    el('div',{class:'bar'},el('label',{},'Kasa (TL) ',sayi('kKasa','kasa',{adim:'10',genis:'site'})),
+      el('label',{},'Hesabın ne kadarını basayım ',el('select',{id:'kPay',onchange:e=>ayar('pay',+e.target.value)},[[.25,'Dörtte biri (önerilen)'],[1/3,'Üçte biri'],[.5,'Yarısı'],[1,'Tamamı (çok riskli)']].map(([v,t])=>el('option',{value:v,selected:Math.abs(v-S.pay)<1e-6},t)))),
+      el('label',{},'Tek bahiste en fazla % ',sayi('kTek','tek',{carp:100,adim:'0.5'})),
+      el('label',{},'Bir günde en fazla % ',sayi('kGun','gun',{carp:100,adim:'1'})),
+      el('label',{},'Tahmin hata payı (puan) ',sayi('kHata','hata',{adim:'0.5'}))),
+    S.kasa?el('div',{class:'buyuk'},[['Tek bahiste en fazla',para(S.kasa*S.tek)],['Bir günde en fazla',para(S.kasa*S.gun)],['Kaç kötü günde kasa yarıya iner',`${Math.ceil(Math.log(.5)/Math.log(1-S.gun))} gün`]].map(([a,b])=>el('div',{class:'kutu'},el('h3',{},a),el('b',{},b)))):el('p',{class:'muted',style:'margin:0'},'Kasanı yaz; tutarlar ona göre çıkar.'),
+    el('p',{class:'not'},'"Hata payı": senin ya da sitenin ihtimalinin kaç puan yanılabileceği. Fark bu payı geçmezse sayfa "basma" der. Tek bahis ve gün sınırı, Kelly ne derse desin aşılmaz.'));
+  // 2. Basma hesabı (tekli ya da kombine)
+  const kb=durum.kb??={ayak:[{o:'',p:''}]};
+  const hesap=(()=>{const l=kb.ayak.filter(a=>a.o>1&&a.p>0&&a.p<100);if(!l.length||l.length!==kb.ayak.length)return null;
+    const O=l.reduce((a,x)=>a*x.o,1),P=l.reduce((a,x)=>a*x.p/100,1),h=S.hata/100,Pt=l.reduce((a,x)=>a*Math.max(0,x.p/100-h),1);
+    const tam=kelly(P,O),temkin=kelly(Pt,O),f=Math.min(S.tek,temkin*S.pay);return {O,P,Pt,q:1/O,ev:P*O-1,evt:Pt*O-1,tam,f,tl:S.kasa?Math.floor(S.kasa*f/5)*5:null,n:l.length};})();
+  const ayakSat=(a,i)=>el('div',{class:'bar'},el('span',{class:'muted'},kb.ayak.length>1?`${i+1}. seçim`:'Seçim'),
+    el('label',{},'İddaa oranı ',el('input',{class:'kisa',id:'kbO'+i,type:'number',step:'0.01',min:'1',value:a.o,onchange:e=>{a.o=+e.target.value;ciz();}})),
+    el('label',{},'Senin ihtimalin % ',el('input',{class:'kisa',id:'kbP'+i,type:'number',step:'1',min:'0',max:'100',value:a.p,onchange:e=>{a.p=+e.target.value;ciz();}})),
+    kb.ayak.length>1?el('button',{class:'btn sil','aria-label':'Seçimi çıkar',onclick:()=>{kb.ayak.splice(i,1);ciz();}},'×'):null);
+  const sonuc=!hesap?el('p',{class:'muted',style:'margin:0'},'Oranı ve ihtimali yaz. İhtimal için sitenin maç sayfasındaki yüzdeyi ya da kendi tahminini kullanabilirsin.'):
+    el('div',{},el('div',{class:'buyuk'},[[hesap.n>1?'Kombine oranı':'Oran',f2(hesap.O)],['Oranın verdiği ihtimal',yz1(hesap.q)],['Senin ihtimalin',yz1(hesap.P)],['100 TL\'de beklenen',`${hesap.ev<0?'−':'+'}${Math.abs(hesap.ev*100).toFixed(1).replace('.',',')} TL`,hesap.ev<0?'eksi':'arti']].map(([a,b,c])=>el('div',{class:'kutu'},el('h3',{},a),el('b',{class:c},b)))),
+      el('div',{class:'kutu',style:'margin-top:8px'},hesap.f>0?[el('h3',{},'Hesabın sonucu'),el('b',{style:'font:700 24px/1.2 var(--display)'},hesap.tl!=null?`${para(hesap.tl)} (kasanın ${yz1(hesap.f)})`:`Kasanın ${yz1(hesap.f)}`),
+          el('p',{class:'muted',style:'margin:4px 0 0;font-size:12.5px'},`Tam Kelly kasanın ${yz1(hesap.tam)} kadarını derdi. İhtimalin ${S.hata} puan fazla olabilir diye ${yz1(hesap.Pt)} ile hesaplandı, sonra seçtiğin pay${hesap.f>=S.tek-1e-9?' ve tek bahis sınırı':''} uygulandı.`)]
+        :[el('h3',{},'Hesabın sonucu'),el('b',{class:'eksi',style:'font:700 24px/1.2 var(--display)'},'Basma'),el('p',{class:'muted',style:'margin:4px 0 0;font-size:12.5px'},hesap.ev<=0?'Senin ihtimalinle bile oran aleyhine.':`Fark var ama ${S.hata} puanlık hata payını geçmiyor. İhtimalin biraz yanlışsa bu bahis zarar ettirir.`)]),
+      hesap.n>1?el('p',{class:'not'},'Kombinede ihtimaller çarpılır; seçimler birbirinden bağımsız sayılır. Aynı maçtan iki seçim birbirine bağlıdır, bu hesap onlar için doğru değildir.'):null);
+  const basma=el('div',{class:'panel'},el('h2',{},'Ne kadar basayım?'),kb.ayak.map(ayakSat),
+    el('div',{class:'bar'},el('button',{class:'btn ikincil',onclick:()=>{kb.ayak.push({o:'',p:''});ciz();}},'Kombineye seçim ekle'),el('button',{class:'btn ikincil',onclick:()=>{durum.kb={ayak:[{o:'',p:''}]};ciz();}},'Temizle')),sonuc,
+    el('p',{class:'not'},'Hesap Kelly kuralıdır: ihtimal doğruysa kasayı en hızlı büyüten pay. İhtimal yanlışsa aynı kural kasayı eritir; bu yüzden payın dörtte biri ve hata payı kullanılır.'));
+  // 3. Kombinede İddaa'nın payı
+  const m=pay.s??.07,kombi=el('div',{class:'panel'},el('h2',{},'Kombinede İddaa\'nın payı katlanır'),
+    el('p',{style:'margin:0'},pay.ns?`İddaa sitenin takip ettiği alt/üst seçeneklerinde ortalama ${yz1(m)} pay koyuyor (${pay.ns} oran)${pay.w?`, maç sonucunda ${yz1(pay.w)} (${pay.nw} maç)`:''}. Her seçim bu payı bir kez daha keser:`:'Karnede oran birikince İddaa\'nın gerçek payı buraya gelir; şimdilik %7 varsayıldı.'),
+    sutun([1,2,3,4,5,6].map(n=>({alt:`${n} seçim`,v:(1-(1+m)**-n)*100})),{yaz:x=>'%'+x.toFixed(1).replace('.',','),yuk:110}),
+    el('p',{class:'not'},'Çubuk, adil orana göre kuponun ödemesinden İddaa\'nın kestiği pay. Kombine kazanmak için her seçimde bu payı yenmen gerekir; büyük ödeme küçük ihtimalin karşılığıdır.'));
+  // Geçmiş kuponların getirileri
+  const biten=T.filter(x=>(x.sonuc===0||x.sonuc===1)&&x.tutar>0).sort((x,y)=>x.t<y.t?-1:1);
+  const kay=durum.kasaKay||'hep',secili=kay==='son'?biten.slice(-300):kay==='site'?biten.filter(x=>x.site):kay==='tek'?biten.filter(x=>x.n===1):biten;
+  const r=secili.map(x=>x.net/x.tutar).filter(isFinite);
+  const kaySec=el('select',{id:'kKay','aria-label':'Hangi kuponlar',onchange:e=>{durum.kasaKay=e.target.value;ciz();}},[['hep','Bütün kuponlar'],['son','Son 300 kupon'],['tek','Yalnız tekliler'],['site','Siteyle oynananlar']].map(([v,t])=>el('option',{value:v,selected:v===kay},t)));
+  // 4. Kasa simülasyonu
+  let sim=null;if(r.length>=20){const fl=[...new Set([.01,.02,.05,.1,S.tek].map(x=>+x.toFixed(4)))].filter(x=>x>0).sort((a,b)=>a-b),key=kay+fl.join()+r.length;
+    if(simHafiza.key!==key)simHafiza={key,l:fl.map(f=>({f,...kasaSim(r,f)}))};sim=simHafiza.l;}
+  const sec=sim?.find(s=>Math.abs(s.f-S.tek)<1e-6),eg=sec?.egri(),bas=S.kasa||100;
+  const simP=el('div',{class:'panel'},el('h2',{},'Böyle oynamaya devam edersen kasan ne olur?'),el('div',{class:'bar'},el('span',{},'Örnek alınan:'),kaySec),
+    !sim?el('p',{class:'muted',style:'margin:0'},r.length?`${r.length} biten kupon var; simülasyon için en az 20 gerekir.`:'Önce Kuponlarım\'a kuponlarını al.'):[
+      el('p',{style:'margin:0'},`${r.length} biten kuponundan rastgele seçilerek 500 bahis, 2.000 kez oynatıldı. Her bahiste kasanın sabit bir yüzdesi basıldı.`),
+      eg?cizgi([{ad:'Kötü (20\'de 1)',c:'dep',l:eg.kotu.map(([x,y])=>[x,y*bas])},{ad:'Ortanca',c:'ber',l:eg.orta.map(([x,y])=>[x,y*bas])},{ad:'İyi (20\'de 1)',c:'ev',l:eg.iyi.map(([x,y])=>[x,y*bas])}],{yaz:para,ipX:x=>`${x}. bahis`}):null,
+      eg?el('p',{class:'not'},`Çizgiler her bahiste kasanın ${yz1(S.tek)} basıldığında${S.kasa?'':' (kasa 100 TL sayıldı)'}.`):null,
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Her bahiste'),el('th',{},'Ortanca sonuç'),el('th',{},'Kötü (20\'de 1)'),el('th',{class:'gizle'},'İyi (20\'de 1)'),el('th',{},'Tepeden en büyük düşüş'),el('th',{},'Başlangıcın altında biten')),
+        sim.map(s=>el('tr',{style:Math.abs(s.f-S.tek)<1e-6?'font-weight:700':null},el('td',{},yz1(s.f)),el('td',{class:s.orta<1?'eksi':'arti'},para(s.orta*bas)),el('td',{},para(s.kotu*bas)),el('td',{class:'gizle'},para(s.iyi*bas)),el('td',{},yz(s.dd)),el('td',{},yz(s.alti)))))),
+      el('p',{class:'not'},'Geçmişin aynen süreceği varsayılır. Ortanca sonuç başlangıcın altındaysa sorun basma miktarında değil, bahislerin kendisindedir: daha az basmak kaybı yavaşlatır, durdurmaz. "Tepeden en büyük düşüş": kasanın en yüksek noktasından ne kadar eridiği, tipik yolda.')]);
+  // 5. Şans testi, türe göre
+  const gr={};for(const x of secili)(gr[x.n>1?'Kombine':x.tur]??=[]).push(x.net/x.tutar);
+  const sat=Object.entries(gr).map(([a,l])=>({a,s:sansTest(l)})).filter(x=>x.s&&x.s.n>=5).sort((x,y)=>y.s.n-x.s.n),hep=sansTest(r);
+  const sans=el('div',{class:'panel'},el('h2',{},'Kazancın şans mı, üstünlük mü?'),
+    hep?el('div',{class:'buyuk'},[['Kupon',hep.n.toLocaleString('tr-TR')],['Kupon başı ortalama',getiri(hep.m,1),hep.m<0?'eksi':'arti'],['Kanıt gücü (t)',f2(hep.t),hep.t<0?'eksi':hep.t>=2.33?'arti':''],['Kanıt için gereken',hep.gerek?`${hep.gerek.toLocaleString('tr-TR')} kupon`:'–']].map(([a,b,c])=>el('div',{class:'kutu'},el('h3',{},a),el('b',{class:c},b)))):el('p',{class:'muted',style:'margin:0'},'Biten kupon yok.'),
+    hep?el('p',{style:'margin:0'},el('b',{},sansYorum(hep))):null,
+    sat.length?el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Tür'),el('th',{},'Kupon'),el('th',{},'Ortalama'),el('th',{},'t'),el('th',{},'Ne diyor')),
+      sat.map(({a,s})=>el('tr',{},el('td',{},a),el('td',{},s.n),el('td',{class:s.m<0?'eksi':'arti'},getiri(s.m,1)),el('td',{},f2(s.t)),el('td',{style:'white-space:normal'},sansYorum(s)))))):null,
+    el('p',{class:'not'},'t, ortalama getirinin şanstan ne kadar uzak olduğunu ölçer: 2,33 üstü artıda "şansla açıklamak zor", −2,33 altı ekside "kayıp şanstan değil". "Kanıt için gereken": bugünkü ortalama gerçekse bunu kanıtlamaya yetecek kupon sayısı. Birçok türe bakınca biri şansla iyi görünebilir; tek bir iyi satıra güvenme.'));
+  // 6. Kapanış oranını yendin mi?
+  const clv=[];for(const c of T)if(c.n===1&&c.oran>1){const b=c.ayak[0]?.b,v=b&&K?.[b.mac]?.oi?.[`${b.k}|${b.kapsam}`];if(v&&+v[0]===+b.cz){const kap=v[b.yon==='ust'?1:2];if(kap>1)clv.push({c,kap,d:c.oran/kap-1});}}
+  const clvP=el('div',{class:'panel'},el('h2',{},'Oynadığın oran, maç başlarkenki orandan iyi miydi?'),
+    clv.length?[el('div',{class:'buyuk'},[['Karşılaştırılan',clv.length],['Ortalama fark',getiri(ort(clv.map(x=>x.d)),1),ort(clv.map(x=>x.d))<0?'eksi':'arti'],['Kapanıştan iyi oran',yz(clv.filter(x=>x.d>0).length/clv.length)]].map(([a,b,c])=>el('div',{class:'kutu'},el('h3',{},a),el('b',{class:c},b)))),
+      el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Kupon'),el('th',{},'Oynadığın'),el('th',{},'Son oran'),el('th',{},'Fark')),
+        clv.slice(-15).reverse().map(x=>el('tr',{},el('td',{style:'font-size:13px'},x.c.ayak[0].ad),el('td',{},f2(x.c.oran)),el('td',{},f2(x.kap)),el('td',{class:x.d<0?'eksi':'arti'},getiri(x.d,1))))))]
+      :el('p',{class:'muted',style:'margin:0'},'Henüz eşleşen kupon yok. İddaa\'nın maç önceki son oranı 15 Aralık\'tan beri kaydediliyor; sitenin hesapladığı türde tekli oynadıkça burası dolar.'),
+    el('p',{class:'not'},'Oynadıktan sonra oran düştüyse piyasa da senin tarafına gelmiş demektir. Kazanç yüzlerce kupondan sonra belli olur; bu fark çok daha önce gösterir. Ortalama fark sürekli artıdaysa doğru yerde oynuyorsun.'));
+  const kural=el('div',{class:'panel'},el('h2',{},'Kural listesi'),el('ol',{style:'margin:0;padding-left:20px;display:grid;gap:4px'},
+    ['Oynamadan önce oranı ihtimale çevir (1 ÷ oran) ve kendi ihtimalinle karşılaştır.','Fark hata payını geçmiyorsa oynama.','Hesabın dörtte biri ile yarısı arasında bas; tek bahis ve gün sınırını aşma.','Aynı maçtan birden çok seçim tek risk sayılır; toplamı tek bahis sınırını geçmesin.','Kombinede her seçim İddaa\'nın payını bir kez daha keser; ayak sayısını az tut.','Her kuponda oynadığın oranı maç başındaki oranla karşılaştır.','Kazanıp kaybetmekten çok kanıt gücüne bak; birkaç yüz kupon olmadan karar verme.'].map(t=>el('li',{},t))));
+  return el('div',{class:'wrap'},el('div',{class:'panel'},el('h2',{},'Kasa'),el('p',{style:'margin:0'},'Yalnız senin için. Bu sayfa senin yazdığın sayılarla hesap yapar, hangi maça basılacağını seçmez. Kelly ancak ihtimal doğruysa işe yarar. Sitenin tahmini şimdiye kadar İddaa\'yı geçmedi, bu yüzden çoğu maçta sonuç "basma" çıkacaktır. Bu hesabın doğru sonucudur.')),
+    ayarlar,basma,simP,sans,clvP,kombi,kural);
+}
 // Sitede ligi olmayan ülkelerin derbileri
 // ---- Veri durumu: ne zaman güncellendi, eksik var mı, elle güncelleme ----
 const GUNCELLE_ADRES='https://github.com/esadclay01-bit/bahis-analiz/actions/workflows/guncelle.yml';
@@ -1070,8 +1172,8 @@ function ciz(){clearTimeout(cizSira);cizSira=setTimeout(ciz2,0);} // oran yazark
 function ciz2(){
   if(!V)return;
   const ust=durum.sekme==='mac'?'tarama':durum.sekme;
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.sekme===ust||b.dataset.sekme==='daha'&&['karne','kupon','sistem','ligler','veri'].includes(ust)));
-  const odak=document.activeElement?.id,E={veri:veriSayfa,mac:macGor,sistem:sistemim,derbi:derbiler,hakem:hakemler,tac:tacKale,ligler,oyuncu:oyuncular,karne,kupon:kuponlarim,daha:dahaSayfa};
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.sekme===ust||b.dataset.sekme==='daha'&&['karne','kupon','kasa','sistem','ligler','veri'].includes(ust)));
+  const odak=document.activeElement?.id,E={veri:veriSayfa,mac:macGor,sistem:sistemim,derbi:derbiler,hakem:hakemler,tac:tacKale,ligler,oyuncu:oyuncular,karne,kupon:kuponlarim,kasa:kasaSayfa,daha:dahaSayfa};
   $('#icerik').replaceChildren(...[durum.sekme==='veri'?null:veriUyari(),(E[durum.sekme]||tarama)()].filter(Boolean));
   const s=$('.alt'),a=s?.querySelector('[aria-selected=true]');if(a)s.scrollLeft=a.offsetLeft-s.offsetLeft-(s.clientWidth-a.offsetWidth)/2; // açık bölüm şeritte görünsün
   if(odak)document.getElementById(odak)?.focus();

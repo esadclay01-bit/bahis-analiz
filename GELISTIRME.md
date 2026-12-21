@@ -83,3 +83,13 @@ Ayrıca: Portekiz ve İspanya 2. Lig eklendi (15 lig), lig seçme ekranı, hafta
 - Hesap: takımın yaptığı × rakibin yaptırdığı ÷ lig ortalaması, son 12 maç, az maç lig ortalamasına çekilir. Her maç kendinden önceki maçlarla sınanır; lig ortalamasını geçmeyen istatistikte sayfa beklenen olarak lig ortalamasını gösterir ve bunu yazar.
 - İlk sınama (851 maç): taç atışında model iyi (hata 6,03, lig ortalaması 6,45); kale vuruşunda iyi değil (3,24, lig ortalaması 3,14), bu yüzden kale vuruşu beklenen lig ortalamasıdır.
 - Güncelleme: "taç ve kale güncelle" denir; Claude seçilen ligleri Apify'da çalıştırır, `tac-al.mjs` ile ekler, `git push` ile yayınlar.
+
+## 22 Aralık 2026, Kasa sekmesi
+Kanal sahibinin X'ten gönderdiği üç paylaşımdan çıkarıldı (tahmin piyasasında istatistik, spor fiyatlamasında üstünlük, açık kaynak araç listesi). Kanal sahibi: "neye ne kadar basacağımızın hesabı … en belirleyici olan kasa hesabı", "polymarket olmasın".
+- Yalnız kanal sahibi için: Kuponlarım şifresiyle açılır, ayarlar (kasa, Kelly payı, tek bahis ve gün sınırı, hata payı) aynı şifreli kasada (`strateji`) durur, depoya gitmez.
+- Ne kadar basayım: oran ve kullanıcının yazdığı ihtimal → Kelly; ihtimal hata payı kadar düşürülerek hesaplanır, sonra seçilen pay ve tek bahis sınırı. Fark hata payını geçmezse "Basma". Kombinede ihtimaller çarpılır (bağımsız sayılır, aynı maç uyarısı var). Sayfa maç seçmez.
+- Kasa simülasyonu: biten kuponların getirisi (net ÷ tutar) rastgele sırayla 500 bahis × 2.000 yol; %1, %2, %5, %10 ve seçilen sınır.
+- Şans testi: kupon başı ortalama getiri, t, kanıt için gereken kupon sayısı; türe göre.
+- Kapanış oranı: tekli kuponun oranı ile karnedeki İddaa son oranı (`oi`, aynı çizgi) karşılaştırılır.
+- Kombinede pay: karnedeki İddaa oranlarından ortalama pay (22.12'de alt/üstte %17,9, 536 oran; maç sonucunda %17,1) ve 1-6 seçimde katlanması.
+- Girmeyen: yurt dışı sitelerle oran karşılaştırması ve Polymarket (16.12 "yalnız İddaa" kuralı; kanal sahibi "polymarket olmasın" dedi), NFL/NBA/NHL/beyzbol araçları. Kalibrasyon zaten Karne'de var.
