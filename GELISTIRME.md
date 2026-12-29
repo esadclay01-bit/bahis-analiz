@@ -93,3 +93,7 @@ Kanal sahibinin X'ten gönderdiği üç paylaşımdan çıkarıldı (tahmin piya
 - Kapanış oranı: tekli kuponun oranı ile karnedeki İddaa son oranı (`oi`, aynı çizgi) karşılaştırılır.
 - Kombinede pay: karnedeki İddaa oranlarından ortalama pay (22.12'de alt/üstte %17,9, 536 oran; maç sonucunda %17,1) ve 1-6 seçimde katlanması.
 - Girmeyen: yurt dışı sitelerle oran karşılaştırması ve Polymarket (16.12 "yalnız İddaa" kuralı; kanal sahibi "polymarket olmasın" dedi), NFL/NBA/NHL/beyzbol araçları. Kalibrasyon zaten Karne'de var.
+
+## 29 Aralık 2026, güncelleme düğmeye bağlandı
+Kanal sahibi: "sürekli kullanmıyorum. Sadece kullanacağım zaman güncel olsa yeterli". `guncelle.yml` ve `kadro.yml` saatleri kaldırıldı; sitedeki Güncelle düğmesi `guncelle.yml`'i başlatır.
+- Bedeli: düğmeye basılmayan günlerin maçlarında karneye canlı tahmin yazılmaz (geriye dönük eklenir) ve İddaa kapanış oranı birikmez.

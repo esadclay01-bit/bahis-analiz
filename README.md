@@ -1,6 +1,6 @@
 # Bahis Analiz
 
-**Avrupa'nın 18 ligi ve kupası için maç maç istatistik beklentisi.** Şut, isabetli şut, korner, kart, faul, ofsayt, gol ve kaleci kurtarışı, iki takımın ve hakemin geçmişinden hesaplanır. Veri her gün kendiliğinden güncellenir.
+**Avrupa'nın 18 ligi ve kupası için maç maç istatistik beklentisi.** Şut, isabetli şut, korner, kart, faul, ofsayt, gol ve kaleci kurtarışı, iki takımın ve hakemin geçmişinden hesaplanır. Veri, sitedeki **Güncelle** düğmesine basılınca yenilenir.
 
 🔗 **Site:** https://esadclay01-bit.github.io/bahis-analiz/
 
@@ -28,9 +28,8 @@ Premier Lig, Championship, Bundesliga, 2. Bundesliga, Serie A, Serie B, La Liga,
 ## Veri ve güncelleme
 
 - **Kaynak:** [API-Football](https://www.api-football.com/) (maçlar, istatistikler, kadrolar, hakemler) ve İddaa bülteni. Oran olarak yalnız İddaa kullanılır; yurt dışı bahis sitelerinin oranları alınmaz, gösterilmez, bu sitelere bağlantı verilmez.
-- **Tam güncelleme:** her gün 06:30, 12:30, 17:00, 20:00, 01:30 (Türkiye saati).
-- **İlk 11 ve hakem:** 13:00 ile 00:40 arası 20 dakikada bir. **İddaa oranları:** saatte bir.
-- Güncelleme GitHub Actions ile çalışır, bilgisayar açık olmasa da sürer. Elle başlatmak için: sitede **Daha → Veri durumu → GitHub'da güncellemeyi başlat**.
+- **Güncelleme yalnız düğmeyle** (29.12.2026): sitenin üstündeki **Güncelle** düğmesi GitHub Actions'taki `guncelle.yml`'i başlatır; maçlar, istatistikler, hakemler, ilk 11'ler, sakatlar ve İddaa oranları birlikte yenilenir. Bilgisayarın açık olması gerekmez. Saatli çalışma yoktur; koda push gelince de çalışır.
+- Düğme her cihazda bir kez GitHub izin kodu ister (yalnız bu depo, yalnız Actions: Read and write). Kod o cihazın tarayıcısında durur, depoya girmez.
 
 ## Nasıl hesaplıyor?
 
@@ -64,4 +63,4 @@ node sayfa-yap.mjs                        # sayfayı hazırlar → _site/
 | `site/grafik.mjs` | Grafikler |
 | `kupa.mjs` | Avrupa kupalarında ülke ligi gücü |
 | `sina-*.mjs` | Sınamalar |
-| `.github/workflows/` | Kendiliğinden güncelleme ve yayın |
+| `.github/workflows/` | Güncelleme ve yayın |

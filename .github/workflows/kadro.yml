@@ -1,9 +1,8 @@
 name: İlk 11 ve hakem
 
 # Başlamak üzere olan maçların ilk 11'ini ve hakemini alır. Değişiklik yoksa siteye dokunmaz.
+# Saatli çalışma yok (29.12.2026): tam güncelleme bunları da alır. Yalnız GitHub'dan elle başlatılır.
 on:
-  schedule:
-    - cron: '*/20 10-21 * * *'   # 13:00 - 00:40 arası 20 dakikada bir (Türkiye; GitHub gecikebilir)
   workflow_dispatch:
 
 permissions:

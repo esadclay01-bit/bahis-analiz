@@ -14,6 +14,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14p
 .ust>div{max-width:1120px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap}
 h1{font-family:var(--display);font-size:17px;margin:0}
 #guncel{font:inherit;font-size:12px;color:var(--ust-muted);margin-left:auto;background:none;border:0;border-radius:6px;padding:4px 8px;cursor:pointer;text-align:right} #guncel.eski{background:#b8860b;color:#fff} #guncel.cok{background:#b3261e;color:#fff}
+#guncelle{white-space:nowrap} #guncelle:disabled{opacity:.7}
 td.kotu{color:var(--bad);font-weight:600} .kutu.secili{outline:2px solid var(--accent)}
 .uyari{background:#b3261e;color:#fff;border-radius:8px;padding:10px 12px;font-weight:600} .uyari.sari{background:#b8860b}
 #icerik{max-width:1120px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 48px}
@@ -187,7 +188,7 @@ th.gizle,td.gizle{display:none}
     <button role="tab" data-sekme="sistem" class="genis" aria-selected="false">Sistemim</button>
     <button role="tab" data-sekme="ligler" class="genis" aria-selected="false">Ligler</button>
     <button role="tab" data-sekme="daha" class="dardaki" aria-selected="false">Daha</button>
-  </nav><button id="guncel" type="button" data-sekme="veri">Veri yükleniyor…</button></div></header>
+  </nav><button id="guncel" type="button" data-sekme="veri">Veri yükleniyor…</button><button id="guncelle" class="btn" type="button" hidden>Güncelle</button></div></header>
 <main id="icerik"></main>
 <script type="module">
 import {KUPA_LIG,takimLig,DERBI_MIN,DERBI_STAT,ILK,KIRMIZI,MINMAC,OYUNCU_STAT,SI,SISTEM,SKORSUZ,STAT,ULKE,arsivOku,ciftAd,kuponAnaliz,siteIhtimal,deger,durumu,gecmis,guc,haftaAd,haftalar,hakemBirlestir,havuz,kazanan,kur,macSim,marj,olasilik,ort,orta,oynat,oyuncuKur,paketAc,paysiz,senaryoHesap,senaryoKur,sezonSim,ters,toplam,uyum} from "./model.mjs";
@@ -315,7 +316,7 @@ function sistemim(){
 }
 // ---- Sonradan yüklenen dosyalar ----
 const ekler={};
-function ekAl(f){if(!(f in ekler)){ekler[f]=null;fetch(f).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{if(f==='gecen.json')V.tk={...d.tk,...V.tk};ekler[f]=d;ciz();}).catch(()=>{ekler[f]=false;ciz();});}return ekler[f];}
+function ekAl(f){if(!(f in ekler)){ekler[f]=null;fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{if(f==='gecen.json')V.tk={...d.tk,...V.tk};ekler[f]=d;ciz();}).catch(()=>{ekler[f]=false;ciz();});}return ekler[f];}
 const yukleniyor=d=>el('p',{class:'muted'},d===false?'Yüklenemedi; sayfayı yenile.':'Yükleniyor…');
 const bekliyor=m=>m.gh==null&&!m.x,SIMDI=()=>Date.now()-2*36e5;
 const saklanan=(ad,ilk)=>{try{return JSON.parse(localStorage.getItem(ad))??ilk;}catch{return ilk;}},sakla=(ad,v)=>{try{localStorage.setItem(ad,JSON.stringify(v));}catch{}};
@@ -545,7 +546,7 @@ function karne(){
       el('select',{id:'karLig','aria-label':'Lig',onchange:e=>{durum.karLig=e.target.value;ciz();}},ligOpt(durum.karLig)),
       el('select',{id:'karStat','aria-label':'İstatistik',onchange:e=>{durum.karStat=e.target.value;ciz();}},el('option',{value:''},'Bütün istatistikler'),STAT.map(s=>el('option',{value:s.k,selected:s.k===durum.karStat},s.ad)))),
     el('p',{class:'not'},`Kayıt 15 Aralık 2026'da başladı: ${hepsi.filter(k=>!k.x).length} maçın tahmini önceden yazıldı, ${canli} tanesi bitti. Daha eski maçlar geriye dönük hesaplandı: her hafta yalnız önceki haftaların maçlarıyla. Hesabın ayarları bu sezona bakılarak seçildiği için asıl ölçü önceden kaydedilenlerdir.`),
-    !l.length?el('div',{class:'panel'},el('p',{class:'muted',style:'margin:0'},'Önceden kaydedilen maçlardan henüz biten yok. Sonuçlar maçlar oynandıkça kendiliğinden gelir.')):[
+    !l.length?el('div',{class:'panel'},el('p',{class:'muted',style:'margin:0'},'Önceden kaydedilen maçlardan henüz biten yok. Sonuçlar, maçlar bittikten sonraki ilk güncellemede gelir.')):[
     el('div',{class:'panel'},el('h2',{},'Site ne dedi, ne oldu?'),guvenilir(Object.values(kova).map(y=>({x:y[0]/y[2],y:y[1]/y[2],n:y[2]}))),el('p',{class:'not'},'Noktalar kesik çizginin üstündeyse sitenin yüzdeleri tutuyor demektir. Büyük nokta, daha çok tahmin.'),el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Sitenin verdiği ihtimal'),el('th',{},'Ortalaması'),el('th',{},'Gerçekte tutan'),el('th',{},'Tahmin')),
       Object.entries(kova).map(([i,y])=>el('tr',{},el('td',{},`%${i*10} – %${i*10+10}`),el('td',{},yz(y[0]/y[2])),el('td',{},el('b',{},yz(y[1]/y[2]))),el('td',{class:'muted'},y[2].toLocaleString('tr-TR')))))),
       el('p',{class:'not'},'"Ortalaması" ile "Gerçekte tutan" birbirine yakınsa sitenin yüzdelerine güvenilebilir. Her maçta takım takım ve toplamda üçer çizgi sayılır.')),
@@ -793,12 +794,49 @@ function kasaSayfa(){
 }
 // Sitede ligi olmayan ülkelerin derbileri
 // ---- Veri durumu: ne zaman güncellendi, eksik var mı, elle güncelleme ----
-const GUNCELLE_ADRES='https://github.com/esadclay01-bit/bahis-analiz/actions/workflows/guncelle.yml';
+// Güncelleme yalnız düğmeyle: GitHub'daki guncelle.yml başlatılır, bitince sayfa yeni veriyle açılır. İzin kodu yalnız bu cihazda durur.
+const DEPO='https://api.github.com/repos/esadclay01-bit/bahis-analiz/actions/';
+const KOD_ADRES='https://github.com/settings/personal-access-tokens/new?name=Bahis+Analiz&target_name=esadclay01-bit&expires_in=none&actions=write';
+let gunc=null,guncMesaj='',guncSira=0; // gunc: süren çalışma {id,t,son}; sayfa kapanıp açılsa da sürer
+const guncYazi=()=>`Güncelleniyor… ${Math.max(1,Math.ceil((Date.now()-gunc.t)/6e4))}. dakika`;
+function guncGoster(){const b=$('#guncelle');b.hidden=!V;b.disabled=!!gunc;b.textContent=gunc?guncYazi():'Güncelle';document.querySelectorAll('.guncDurum').forEach(x=>x.textContent=gunc?guncYazi():guncMesaj);}
+function guncBitir(mesaj){gunc=null;localStorage.removeItem('gunc');guncMesaj=mesaj;ciz();guncGoster();}
+async function github(yol,govde){const r=await fetch(DEPO+yol,{method:govde?'POST':'GET',cache:'no-store',headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10',Authorization:'Bearer '+saklanan('guncKod','')},body:govde&&JSON.stringify(govde)});
+  if(!r.ok)throw Object.assign(new Error('GitHub '+r.status),{kod:r.status});return r.json();}
+async function guncBasla(){if(gunc)return;
+  if(!saklanan('guncKod','')){guncMesaj='';git('veri');return;}
+  guncMesaj='';gunc={t:Date.now()};guncGoster();
+  try{const r=await github('workflows/guncelle.yml/dispatches',{ref:'main'});gunc.id=r.workflow_run_id;sakla('gunc',gunc);ciz();guncIzle();}
+  catch(e){const izin=[401,403,404].includes(e.kod);if(izin)localStorage.removeItem('guncKod');
+    guncBitir(izin?'GitHub izin kodunu kabul etmedi (süresi dolmuş ya da izni eksik). Yeni kod alıp yapıştır.':'Güncelleme başlatılamadı. İnternetini kontrol edip yeniden bas.');git('veri');}}
+async function guncIzle(){clearTimeout(guncSira);if(!gunc)return;
+  let r=null;try{r=await github('runs/'+gunc.id);}catch(e){if([401,403,404].includes(e.kod))return guncBitir('Güncellemenin durumu okunamadı. Birkaç dakika sonra sayfayı yenile.');}
+  if(r?.status==='completed'){
+    if(r.conclusion!=='success')return guncBitir('Güncelleme yarıda kaldı, sayfadaki veri eski. Birkaç dakika sonra yeniden bas.');
+    if(Date.parse(V.g)>Date.parse(r.created_at))return guncBitir('Güncellendi, analize başlayabilirsin.');
+    if((gunc.son||0)>=3)return guncBitir('Güncelleme bitti ama yeni veri gelmedi: günlük sorgu sınırı dolmuş olabilir. Site son veriyle açık.');
+    gunc.son=(gunc.son||0)+1;sakla('gunc',gunc);setTimeout(()=>location.reload(),gunc.son>1?15e3:2e3);return;}
+  if(Date.now()-gunc.t>30*6e4)return guncBitir('Güncelleme yarım saattir bitmedi. Yeniden basabilirsin.');
+  guncGoster();guncSira=setTimeout(guncIzle,8e3);}
+function guncPanel(){const kod=saklanan('guncKod','');let kutu;
+  return el('div',{class:'panel'},el('h2',{},'Şimdi güncelle'),
+    kod?[el('p',{},'Biten maçlar, yeni maçlar, hakemler, ilk 11\'ler, sakatlar ve İddaa oranları birlikte yenilenir. Bitince sayfa kendisi yeni veriyle açılır.'),
+      el('button',{class:'btn',style:'align-self:flex-start',disabled:gunc?true:null,onclick:guncBasla},'Güncelle')]:
+    [el('p',{},'Bu cihazda bir kez izin kodu girmen gerekiyor. Sonra yalnız düğmeye basacaksın.'),
+      el('ol',{},el('li',{},el('a',{href:KOD_ADRES,target:'_blank',rel:'noopener'},'GitHub\'da izin kodu sayfasını aç'),' (esadclay01-bit hesabıyla).'),
+        el('li',{},'"Repository access" altında "Only select repositories" seç, listeden bahis-analiz\'i işaretle.'),
+        el('li',{},'"Permissions" altında "Actions" için "Read and write" yazdığına bak.'),
+        el('li',{},'"Generate token" düğmesine bas, çıkan kodu kopyalayıp buraya yapıştır.')),
+      el('form',{style:'display:flex;gap:8px;flex-wrap:wrap',onsubmit:e=>{e.preventDefault();const k=kutu.value.trim();if(!k)return;sakla('guncKod',k);ciz();guncBasla();}},
+        kutu=el('input',{type:'password',id:'guncKod',autocomplete:'off','aria-label':'GitHub izin kodu',placeholder:'github_pat_…',style:'flex:1;min-width:180px'}),el('button',{class:'btn',type:'submit'},'Kaydet ve güncelle'))],
+    el('p',{class:'guncDurum',role:'status',style:'margin:0;font-weight:600'},gunc?guncYazi():guncMesaj),
+    el('p',{class:'not'},'Kod yalnız bu cihazda durur ve yalnız bu sitenin güncellemesini başlatabilir. Siteye bakan başkaları güncelleme başlatamaz.',
+      kod?el('button',{class:'btn sil',onclick:()=>{localStorage.removeItem('guncKod');ciz();}},'Kodu bu cihazdan sil'):null));}
 const yas=t=>t?(Date.now()-Date.parse(t))/36e5:Infinity; // saat
 const once=t=>{const s=yas(t);return !isFinite(s)?'bilinmiyor':s<1?`${Math.max(1,Math.round(s*60))} dakika önce`:s<48?`${Math.round(s)} saat önce`:`${Math.round(s/24)} gün önce`;};
 const tazelik=()=>{const s=yas(V.g);return s>24?'cok':s>9?'eski':'';};
 function veriUyari(){const t=tazelik();if(!t)return null;
-  return el('div',{class:'uyari'+(t==='eski'?' sari':'')},`Veri ${once(V.g)} güncellendi. Analize başlamadan önce güncelle: `,el('button',{class:'btn ikincil',onclick:()=>git('veri')},'Veri durumu'));}
+  return el('div',{class:'uyari'+(t==='eski'?' sari':'')},`Veri ${once(V.g)} güncellendi. ${gunc?'Yenisi geliyor, bitince sayfa kendisi yenilenir.':'Analize başlamadan önce güncelle: '}`,gunc?null:el('button',{class:'btn ikincil',onclick:guncBasla},'Güncelle'));}
 function veriSayfa(){
   const bitti=V.m.filter(m=>m.gh!=null),ligs=Object.keys(V.lig).map(l=>{const b=bitti.filter(m=>m.l==l);return {l,n:b.length,ist:b.filter(m=>!m.s).length,hak:b.filter(m=>!m.r).length,son:b.length?b.reduce((a,m)=>m.t>a?m.t:a,''):null};}).filter(x=>x.n);
   const t=tazelik(),durumYazi=t==='cok'?'Veri eski: bugünün analizine güvenme, önce güncelle.':t==='eski'?'Veri birkaç saatlik: dünkü maçlar ya da yeni oranlar eksik olabilir.':'Veri güncel.';
@@ -807,18 +845,13 @@ function veriSayfa(){
     el('div',{class:'panel'},el('h2',{},'Veri ne zaman güncellendi?'),
       el('div',{class:'buyuk'},
         el('div',{class:'kutu'},el('div',{class:'muted'},'Tam güncelleme'),el('b',{},once(V.g)),el('div',{class:'muted'},new Date(V.g).toLocaleString('tr-TR',{timeZone:TZ,day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))),
-        el('div',{class:'kutu'},el('div',{class:'muted'},'İlk 11 ve hakem kontrolü'),el('b',{},once(V.kz||V.g))),
         el('div',{class:'kutu'},el('div',{class:'muted'},'İddaa oranları'),el('b',{},once(V.iz)))),
       el('div',{class:t?'uyari'+(t==='eski'?' sari':''):'kutu'},durumYazi)),
-    el('div',{class:'panel'},el('h2',{},'Şimdi güncelle'),
-      el('p',{},'Düğmeye bas, açılan GitHub sayfasında sağdaki "Run workflow" düğmesine, sonra yeşil "Run workflow" düğmesine bas. 4-6 dakika sonra bu sayfayı yenile; yukarıdaki saat değişmiş olmalı.'),
-      el('a',{class:'btn',href:GUNCELLE_ADRES,target:'_blank',rel:'noopener',style:'align-self:flex-start;text-decoration:none'},'GitHub\'da güncellemeyi başlat'),
-      el('p',{class:'not'},'Bunun için telefonda ya da bilgisayarda GitHub hesabına (esadclay01-bit) giriş yapmış olman gerekir. Siteye bakan başkaları bu düğmeyle bir şey başlatamaz.')),
-    el('div',{class:'panel'},el('h2',{},'Kendiliğinden ne zaman güncellenir?'),
-      el('ul',{},el('li',{},'Tam güncelleme (biten maçların sayıları, yeni maçlar, oranlar, sakatlar): her gün 06:30, 12:30, 17:00, 20:00 ve 01:30.'),
-        el('li',{},'İlk 11 ve hakem: 13:00 ile 00:40 arası 20 dakikada bir; maça 80 dakika kala bakılır.'),
-        el('li',{},'İddaa oranları: aynı aralıkta saatte bir.')),
-      el('p',{class:'not'},'GitHub bu saatleri bazen 10-30 dakika geciktirir. Günlük sorgu sınırı dolarsa site son veriyle kalır; o zaman yukarıdaki saat eskir ve sayfanın tepesinde uyarı çıkar.')),
+    guncPanel(),
+    el('div',{class:'panel'},el('h2',{},'Ne zaman basayım?'),
+      el('ul',{},el('li',{},'Veri kendiliğinden güncellenmez; analize başlamadan önce Güncelle\'ye bas.'),
+        el('li',{},'İlk 11\'ler maça 80 dakikadan az kala gelir. İlk 11\'e de bakacaksan o saatte bir kez daha bas.'),
+        el('li',{},'Taç ve kale vuruşu bu düğmeyle yenilenmez; onun için Claude\'a "taç ve kale güncelle" de.'))),
     el('div',{class:'panel'},el('h2',{},'Eksik var mı?'),
       el('p',{},eksikTop?`Biten ${bitti.length} maçın ${eksikTop} tanesinde sayılar (şut, kart, korner…) kaynakta yok. Bu maçlar hesaba girmez; takımın ortalaması öbür maçlarından çıkar.`:`Biten ${bitti.length} maçın hepsinin sayıları var.`),
       el('div',{class:'kaydir'},el('table',{class:'dar'},el('tr',{},el('th',{},'Lig'),el('th',{},'Biten maç'),el('th',{},'Sayısı eksik'),el('th',{},'Hakemi eksik'),el('th',{},'Son biten maç')),
@@ -1052,7 +1085,7 @@ function sonucGor(m,m0){
   const n=t=>Lst('su')?.T[t]?.n||0,az=Math.min(n(m.h),n(m.a)),kad=V.k?.[m.i],eks=V.sk?.[m.i]||[],sicak=tazelik();
   const guven=[[az>=8?'iyi':az>=4?'orta':'zayif',`${H} bu turnuvada ${n(m.h)}, ${A} ${n(m.a)} maç oynadı${az<4?': sayılar daha çok ortalamaya dayanıyor':''}.`],
     [m0.r?'iyi':'orta',m0.r?`Hakem açıklandı: ${m0.r}.`:m.r?`Hakem açıklanmadı; senin seçtiğin hakemle hesaplandı: ${m.r}.`:'Hakem açıklanmadı; kart ve faulde hakem etkisi yok.'],
-    [kad?'iyi':'orta',kad?'İlk 11\'ler açıklandı (Kadro bölümünde).':'İlk 11\'ler henüz açıklanmadı; maça 80 dakika kala gelir.'],
+    [kad?'iyi':'orta',kad?'İlk 11\'ler açıklandı (Kadro bölümünde).':'İlk 11\'ler henüz açıklanmadı; maça 80 dakikadan az kala güncellersen gelir.'],
     [eks.length?'orta':'iyi',eks.length?`Eksik ya da şüpheli ${eks.length} oyuncu var (Kadro bölümünde). Hesap bunları içermez.`:'Eksik oyuncu bildirilmedi.'],
     [sicak?'zayif':'iyi',`Veri ${once(V.g)} güncellendi.`]];
   const renk={iyi:'var(--good)',orta:'#b8860b',zayif:'var(--bad)'};
@@ -1183,9 +1216,9 @@ function adres(){const [a,b,c]=location.hash.slice(1).split('/');durum.sekme=a||
   if(a==='mac'){if(durum.mac!==+b){durum.sen='';durum.senYan='';}durum.mac=+b;durum.alt=ALT.some(x=>x[0]===c)?c:'ozet';}if(a==='hakem')durum.hakem=b?decodeURIComponent(b):null;if(a==='oyuncu')durum.oyuncu=b||null;ciz();}
 if(typeof document!=='undefined'){
   document.querySelectorAll('nav button,#guncel').forEach(b=>b.addEventListener('click',()=>git(b.dataset.sekme)));
-  addEventListener('hashchange',adres);ipucuKur();
-  fetch('veri.json').then(r=>r.json()).then(v=>{hakemAd=hakemBirlestir(v);V=v;M=kur(v);G=gecmis(v);S=senaryoKur(v.m,M);kasaOturum();
-    const gu=$('#guncel');gu.textContent=`Güncellendi: ${once(v.g)}`;gu.className=tazelik();gu.title='Veri durumu ve güncelleme';adres();
+  addEventListener('hashchange',adres);ipucuKur();gunc=saklanan('gunc',null);$('#guncelle').addEventListener('click',guncBasla);
+  fetch('veri.json'+(gunc?'?z='+Date.now():''),{cache:'no-cache'}).then(r=>r.json()).then(v=>{hakemAd=hakemBirlestir(v);V=v;M=kur(v);G=gecmis(v);S=senaryoKur(v.m,M);kasaOturum();
+    const gu=$('#guncel');gu.textContent=`Güncellendi: ${once(v.g)}`;gu.className=tazelik();gu.title='Veri durumu';adres();guncGoster();guncIzle();
   }).catch(e=>{$('#guncel').textContent='Veri yüklenemedi: '+e.message;});
 }
 </script>

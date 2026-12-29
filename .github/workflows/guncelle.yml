@@ -1,13 +1,7 @@
 name: Veriyi güncelle ve siteyi yayınla
 
 on:
-  schedule:
-    - cron: '30 3 * * *'   # her gün 06:30 (Türkiye)
-    - cron: '30 9 * * *'   # her gün 12:30 (Türkiye)
-    - cron: '0 14 * * *'   # her gün 17:00 (Türkiye)
-    - cron: '0 17 * * *'   # her gün 20:00 (Türkiye)
-    - cron: '30 22 * * *'  # her gün 01:30 (Türkiye): akşam biten maçların sayıları sabaha kalmasın
-  workflow_dispatch:        # telefondan elle çalıştırmak için
+  workflow_dispatch:        # sitedeki "Güncelle" düğmesi bunu başlatır; saatli çalışma yok (29.12.2026)
   push:                     # sayfa ya da kod değişince site yeniden yayınlanır
     branches: [main]
 
